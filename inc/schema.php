@@ -53,6 +53,14 @@ function schema_sql(string $driver): array
         "CREATE TABLE IF NOT EXISTS inquiries (
             id $id, type VARCHAR(20) NOT NULL DEFAULT 'contact', name VARCHAR(120) NOT NULL, email VARCHAR(190), phone VARCHAR(40),
             event_date VARCHAR(40), guests VARCHAR(20), message $txt, status VARCHAR(20) NOT NULL DEFAULT 'new', created_at DATETIME)$end",
+        "CREATE TABLE IF NOT EXISTS quotes (
+            id $id, quote_no VARCHAR(30) NOT NULL UNIQUE, user_id $fk, customer_name VARCHAR(120) NOT NULL, phone VARCHAR(40) NOT NULL,
+            email VARCHAR(190), fulfillment VARCHAR(20) NOT NULL DEFAULT 'pickup', zone_name VARCHAR(120), address $txt, wanted_for VARCHAR(60),
+            guests VARCHAR(20), notes $txt, item_count INT NOT NULL DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT 'new', quoted_amount $money,
+            admin_note $txt, created_at DATETIME, updated_at DATETIME)$end",
+        "CREATE TABLE IF NOT EXISTS quote_items (
+            id $id, quote_id $fk NOT NULL, item_id $fk, name VARCHAR(160) NOT NULL, qty INT NOT NULL DEFAULT 1, options_text $txt)$end",
+        "CREATE INDEX idx_quote_items ON quote_items (quote_id)",
         "CREATE INDEX idx_orders_user ON orders (user_id)",
         "CREATE INDEX idx_orders_status ON orders (status)",
         "CREATE INDEX idx_items_order ON order_items (order_id)",
@@ -85,9 +93,12 @@ function default_settings(): array
         'pickup_address'   => 'Our kitchen address is shared when your order is confirmed.',
         'map_embed_url'    => '',
         'hours'            => "Mon – Thu: 11:00 AM – 8:00 PM\nFri – Sat: 11:00 AM – 10:00 PM\nSunday: 12:00 PM – 7:00 PM",
-        'facebook'         => 'https://facebook.com/',
-        'instagram'        => 'https://instagram.com/',
-        'tiktok'           => '',
+        'facebook'         => 'https://facebook.com/Wazobiadelikitchen',
+        'instagram'        => 'https://www.instagram.com/wazobiadelikitchen',
+        'tiktok'           => 'https://tiktok.com/@wazobiadelikitchen',
+        'ordering_mode'    => 'quote',
+        'quote_intro'      => "Add the dishes you'd like, then send us your list. We'll reply on WhatsApp with a price and confirm your order.",
+        'db_version'       => '2',
         'youtube'          => '',
         'ordering_open'    => '1',
         'closed_message'   => 'We are not taking online orders right now. Please call or WhatsApp us.',
@@ -123,7 +134,7 @@ function default_settings(): array
         'about_sign'       => 'The Wazobia family',
         'values'           => "Authenticity|Real recipes, real ingredients, no shortcuts.\nQuality|Fresh produce and proteins, cooked in small batches.\nCulture|Every dish carries a story from home.\nWarmth|We cook like we're feeding family, because you are.",
 
-        'order_steps'      => "Pick your favourites|Browse the menu and add dishes to your basket. Choose your protein and swallow.\nChoose how to get it|Delivery to your door, or pick up from our kitchen at a time that suits you.\nPay your way|Transfer to our account, pay the rider on delivery, or pay when you pick up.",
+        'order_steps'      => "Pick your favourites|Browse the menu and add dishes to your basket. Choose your protein and swallow.\nRequest a quote|Send your list to us on WhatsApp in one tap. Tell us if it's for delivery or pickup.\nConfirm and pay your way|We reply with your price. Pay by transfer, on delivery, or when you pick up.",
 
         'catering_eyebrow' => 'Catering & events',
         'catering_title'   => 'Let us feed your celebration',

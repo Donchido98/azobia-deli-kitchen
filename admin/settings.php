@@ -4,6 +4,7 @@ require dirname(__DIR__) . '/inc/admin.php';
 $me = require_owner();
 
 $fields = [
+    'ordering_mode' => ['How customers order', 'select', 'options' => ['quote' => 'Request a quote on WhatsApp (prices hidden)', 'checkout' => 'Online checkout with prices'], 'help' => 'Quote mode hides every price and turns the basket into a WhatsApp quote request.'],
     'ordering_open' => ['Accept online orders', 'checkbox'],
     'closed_message' => ['Message when orders are closed', 'text', 'full' => true],
     'currency_symbol' => ['Currency symbol', 'text'],

@@ -34,3 +34,4 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 require __DIR__ . '/db.php';
 require __DIR__ . '/functions.php';
 require __DIR__ . '/auth.php';
+require __DIR__ . '/migrate.php';

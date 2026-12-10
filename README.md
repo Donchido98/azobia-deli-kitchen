@@ -12,6 +12,17 @@ Plain PHP 8.1+ and MySQL. No framework, no Composer, no build step. Upload and r
 | Customer dashboard | `account/` | Orders in progress with live timeline, history, favourites, profile, saved address, password reset by email |
 | Admin dashboard | `admin/` | Sales overview, orders (confirm, status, mark as paid, message the customer, print ticket), dishes with photos and options, categories, every text and image on the page, gallery, reviews, catering packages, payment accounts, delivery areas, catering requests, customers, settings, team (owner + staff) |
 
+## Quote mode (current setting)
+
+Admin → **Settings & team → How customers order** is set to **Request a quote on WhatsApp**:
+
+- No prices show anywhere on the website.
+- Customers add dishes to the basket, then tap **Request a quote**. They enter name, phone, pickup or delivery, and optional date, number of people and notes.
+- The request is saved in Admin → **Quote requests** (and emailed to you), then WhatsApp opens on +1 (757) 828-8386 with the whole list typed out. The customer presses send.
+- In the admin, open a request, tap **Reply on WhatsApp** (it pre-types the list for you to add the price), and track it: New → Price sent → Confirmed → Completed.
+
+Switch the setting to **Online checkout with prices** later to turn prices and the checkout back on. Keep dish prices filled in for that day.
+
 ## Payment (manual only)
 
 Admin → **Payment accounts** holds the options shown at checkout:
@@ -35,6 +46,16 @@ Admin → **Delivery areas**: add each area with a fee, minimum order and delive
 7. Replace the starter dish photos (taken from the flyer) with real photos in Admin → **Dishes**, and fill in your real bank/Zelle details in **Payment accounts**.
 
 PHP extensions needed: `pdo_mysql` (or `pdo_sqlite`), `fileinfo`/`gd` for image checks, `openssl` for SMTP. All are on by default on most hosts.
+
+## Updating a site that is already live (Hostinger)
+
+Your database is upgraded automatically: the first page load after the new files are uploaded adds the new tables and settings. Nothing is deleted and you do not run install.php again.
+
+1. Back up first: hPanel → Files → Backups (or download `public_html` and export the database in phpMyAdmin).
+2. hPanel → Files → File Manager → `public_html`. Upload `wazobia-deli-kitchen-UPDATE.zip` and choose **Extract** into `public_html`, replacing files when asked. The update zip has no `config.php`, `install.php`, `data/` or `uploads/`, so your settings, photos and orders stay as they are.
+3. Make sure the files land directly in `public_html` (you should see `index.php` there, not a new folder). If the zip extracted into a folder, open it, select everything, and **Move** it up into `public_html`.
+4. Open your website once. Then sign in to `/admin/` and check **Quote requests** appears in the menu.
+5. If you deploy from GitHub instead: replace the repository files with the contents of the update zip, commit, push, and redeploy in hPanel → Advanced → Git.
 
 ## Order emails to Gmail
 

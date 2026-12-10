@@ -41,6 +41,11 @@
 .ps-reported { background: #FFF1CC; color: #7A5200; }
 .ps-paid { background: #DFF1E4; color: var(--green); }
 .ps-refunded { background: #ECE7F7; color: #4B2E83; }
+.qs-new { background: #FFE6D6; color: #A3410E; }
+.qs-quoted { background: #E3EEFF; color: #1E4C9A; }
+.qs-confirmed { background: #E6F4EA; color: #1D6B3A; }
+.qs-completed { background: var(--green); color: var(--cream); }
+.qs-closed { background: #EEE8DC; color: #6E5A45; }
 
 .order-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
 .order-head .h2 { margin: 4px 0; }

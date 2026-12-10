@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/inc/order_view.php';
 $user = require_customer();
 
 $orders = rows('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC', [$user['id']]);
+$quotes = rows('SELECT * FROM quotes WHERE user_id = ? ORDER BY id DESC LIMIT 20', [$user['id']]);
 $active = array_values(array_filter($orders, fn($o) => !in_array($o['status'], ['completed', 'cancelled'], true)));
 $spent = array_sum(array_map(fn($o) => $o['status'] !== 'cancelled' ? (float)$o['total'] : 0, $orders));
 $favs = rows('SELECT oi.item_id, oi.name, SUM(oi.qty) n, m.image, m.price FROM order_items oi JOIN orders o ON o.id = oi.order_id LEFT JOIN menu_items m ON m.id = oi.item_id
@@ -27,7 +28,7 @@ customer_header($user);
   <div class="kpis">
     <div class="kpi"><span>Orders</span><strong><?= count($orders) ?></strong></div>
     <div class="kpi"><span>In progress</span><strong><?= count($active) ?></strong></div>
-    <div class="kpi"><span>Total spent</span><strong><?= money($spent) ?></strong></div>
+    <?php if (quote_mode()): ?><div class="kpi"><span>Quote requests</span><strong><?= count($quotes) ?></strong></div><?php else: ?><div class="kpi"><span>Total spent</span><strong><?= money($spent) ?></strong></div><?php endif; ?>
   </div>
 
   <?php foreach ($active as $o): ?>
@@ -49,6 +50,19 @@ customer_header($user);
   </section>
   <?php endif; ?>
 
+  <?php if ($quotes || quote_mode()): ?>
+  <section class="card">
+    <h3>My quote requests</h3>
+    <?php if (!$quotes): ?><div class="empty"><p>Add dishes to your basket and tap “Request a quote”. We reply on WhatsApp.</p><a class="btn btn-green" href="<?= e(url('/#menu')) ?>">Browse the menu</a></div><?php else: ?>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Request</th><th>Date</th><th>Items</th><th>Status</th></tr></thead><tbody>
+    <?php foreach ($quotes as $qt): $its = rows('SELECT qty, name FROM quote_items WHERE quote_id = ? ORDER BY id', [$qt['id']]); ?>
+      <tr><td><strong><?= e($qt['quote_no']) ?></strong></td><td><?= e(date('M j, Y', strtotime($qt['created_at']))) ?></td><td><?= e(implode(', ', array_map(fn($i) => $i['qty'] . '× ' . $i['name'], $its))) ?></td><td><span class="badge qs-<?= e($qt['status']) ?>"><?= e(quote_statuses()[$qt['status']] ?? $qt['status']) ?></span></td></tr>
+    <?php endforeach; ?></tbody></table></div>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
+
+  <?php if ($orders || !quote_mode()): ?>
   <section class="card">
     <h3>Order history</h3>
     <?php if (!$orders): ?>
@@ -71,5 +85,6 @@ customer_header($user);
       </table></div>
     <?php endif; ?>
   </section>
+  <?php endif; ?>
 </main>
 <?php customer_footer(); ?>

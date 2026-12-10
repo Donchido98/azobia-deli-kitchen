@@ -112,15 +112,17 @@
     if (!cart.length) {
       itemsEl.innerHTML = '<div class="cart-empty"><img src="' + esc(W.brandIcon) + '" alt=""><p><strong>Your basket is empty.</strong><br>Add a few favourites from the menu.</p></div>';
       $('[data-checkout]') && ($('[data-checkout]').disabled = true);
+      $('[data-quote]') && ($('[data-quote]').disabled = true);
       return;
     }
     $('[data-checkout]') && ($('[data-checkout]').disabled = !W.open);
+    $('[data-quote]') && ($('[data-quote]').disabled = false);
     itemsEl.innerHTML = cart.map((l, i) => {
       const m = byId[l.id];
       const opts = (l.opts || []).map(o => o.label).join(', ');
       return `<div class="ci"><img src="${esc(m.img)}" alt=""><div><strong>${esc(m.name)}</strong>${opts ? `<small>${esc(opts)}</small>` : ''}${l.note ? `<small>“${esc(l.note)}”</small>` : ''}
         <div class="qty sm" style="margin-top:6px"><button data-dec="${i}" aria-label="Less">−</button><output>${l.qty}</output><button data-inc="${i}" aria-label="More">+</button></div></div>
-        <div class="ci-r"><span class="ci-price">${money(linePrice(l) * l.qty)}</span><button class="btn btn-ghost btn-sm" data-rm="${i}">Remove</button></div></div>`;
+        <div class="ci-r">${W.quote ? '' : `<span class="ci-price">${money(linePrice(l) * l.qty)}</span>`}<button class="btn btn-ghost btn-sm" data-rm="${i}">Remove</button></div></div>`;
     }).join('');
   }
   itemsEl?.addEventListener('click', e => {
@@ -155,7 +157,7 @@
   const im = $('[data-item-modal]');
   let cur = null, qty = 1;
   const imTotal = () => {
-    if (!cur) return;
+    if (!cur || !$('[data-im-total]')) return;
     const extra = $$('input:checked', $('[data-im-opts]')).reduce((s, i) => s + (+i.dataset.price || 0), 0);
     $('[data-im-total]').textContent = money((cur.price + extra) * qty);
   };
@@ -253,6 +255,50 @@
       msg.textContent = err.message || 'Could not place the order. Please try again.';
     } finally { btn.disabled = false; btn.textContent = 'Place order'; }
   });
+
+
+  /* ---------- Quote request (prices hidden; basket goes to WhatsApp) ---------- */
+  const qm = $('[data-quote-modal]'), qf = $('[data-quote-form]');
+  if (qm && qf) {
+    const qmsg = $('[data-qt-msg]');
+    const lineText = l => `${l.qty} × ${byId[l.id].name}${(l.opts || []).length ? ' (' + l.opts.map(o => o.label).join(', ') + ')' : ''}${l.note ? ' “' + l.note + '”' : ''}`;
+    const syncQ = () => { const f = qf.querySelector('[name=fulfillment]:checked')?.value; $$('[data-when]', qf).forEach(el => el.hidden = el.dataset.when !== f); };
+    $('[data-quote]')?.addEventListener('click', () => {
+      if (!cart.length) return;
+      closeModal(cartEl); qf.hidden = false; $('[data-qt-done]').hidden = true; qmsg.textContent = '';
+      $('[data-qt-list]').innerHTML = '<strong>Your list</strong><ul>' + cart.map(l => `<li>${esc(lineText(l))}</li>`).join('') + '</ul>';
+      syncQ(); openModal(qm);
+    });
+    qf.addEventListener('change', e => { if (e.target.name === 'fulfillment') syncQ(); });
+    qf.addEventListener('submit', async e => {
+      e.preventDefault(); qmsg.textContent = '';
+      for (const k of ['name', 'phone']) if (!qf[k].value.trim()) { qf[k].focus(); qmsg.textContent = 'Please add your ' + k + '.'; return; }
+      if (qf.querySelector('[name=fulfillment]:checked')?.value === 'delivery' && !qf.address.value.trim()) { qf.address.focus(); qmsg.textContent = 'Please add your delivery address.'; return; }
+      if (qf.email.value && !qf.email.checkValidity()) { qf.email.focus(); qmsg.textContent = 'That email address does not look right.'; return; }
+      // Open the WhatsApp tab now (inside the click) so browsers don't block it; we point it at the chat once saved.
+      let win = null; try { win = window.open('', '_blank'); } catch { win = null; }
+      const btn = $('[data-qt-submit]'); btn.disabled = true;
+      const fd = new FormData(qf);
+      fd.append('cart', JSON.stringify(cart.map(l => ({ id: l.id, qty: l.qty, opts: (l.opts || []).map(o => ({ group: o.group, label: o.label })), note: l.note || '' }))));
+      try {
+        const res = await fetch(W.api + 'quote.php', { method: 'POST', body: fd, headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Something went wrong.');
+        if (win && data.whatsapp) { try { win.location.href = data.whatsapp; } catch { win = null; } } else if (win) { win.close(); win = null; }
+        cart = []; save();
+        qf.hidden = true;
+        const d = $('[data-qt-done]'); d.hidden = false;
+        d.innerHTML = `<div class="tick"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m5 12 5 5 9-10"/></svg></div>
+          <h3 class="h3">Thank you, ${esc(data.name)}! Your request is saved.</h3>
+          <div>Your request number<div class="order-no">${esc(data.quote_no)}</div></div>
+          <p class="muted">${win ? 'WhatsApp opened in a new tab. Press <strong>send</strong> there and we\'ll reply with your price.' : 'Tap the button below to send your list on WhatsApp, and we\'ll reply with your price.'}</p>
+          ${data.whatsapp ? `<a class="btn btn-wa btn-lg" target="_blank" rel="noopener" href="${esc(data.whatsapp)}">Open WhatsApp</a>` : ''}`;
+      } catch (err) {
+        if (win) win.close();
+        qmsg.textContent = err.message || 'Could not send your request. Please try again.';
+      } finally { btn.disabled = false; }
+    });
+  }
 
   /* ---------- Catering / contact form ---------- */
   $$('[data-pick-package]').forEach(a => a.addEventListener('click', () => {

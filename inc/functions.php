@@ -51,6 +51,23 @@ function save_setting(string $key, string $value): void
     }
 }
 
+/** Quote mode: prices are hidden and the basket becomes a WhatsApp quote request. */
+function quote_mode(): bool { return setting('ordering_mode', 'quote') !== 'checkout'; }
+function show_prices(): bool { return !quote_mode(); }
+
+function new_quote_number(): string
+{
+    do {
+        $n = 'Q-' . date('ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 4));
+    } while (val('SELECT COUNT(*) FROM quotes WHERE quote_no = ?', [$n]));
+    return $n;
+}
+
+function quote_statuses(): array
+{
+    return ['new' => 'New', 'quoted' => 'Price sent', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'closed' => 'Closed / no sale'];
+}
+
 function money($amount): string
 {
     $sym = setting('currency_symbol', '$');

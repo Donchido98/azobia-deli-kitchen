@@ -12,7 +12,7 @@ if (!$cats) { flash('Create a menu category first.', 'error'); redirect(url('adm
 $fields = [
     'name' => ['Dish name', 'text', 'required' => true],
     'category_id' => ['Category', 'select', 'options' => array_column($cats, 'name', 'id')],
-    'price' => ['Base price', 'money', 'required' => true],
+    'price' => ['Base price' . (quote_mode() ? ' (hidden from customers in quote mode)' : ''), 'money'],
     'description' => ['Description', 'textarea', 'rows' => 3],
     'image' => ['Photo', 'image', 'help' => 'Tip: a square or 4:3 photo, shot from above or at 45°, in daylight, looks best.'],
     'options' => ['Choices & extras', 'textarea', 'rows' => 4, 'placeholder' => "Protein*: Chicken, Beef, Goat meat +3\nSwallow*: Pounded yam, Eba, Fufu\nExtras: Dodo +3, Moi moi +4",

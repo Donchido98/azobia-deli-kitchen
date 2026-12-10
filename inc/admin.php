@@ -7,9 +7,11 @@ function admin_nav(): array
     $new = (int)val("SELECT COUNT(*) FROM orders WHERE status = 'pending'");
     $pay = (int)val("SELECT COUNT(*) FROM orders WHERE payment_status = 'reported'");
     $inq = (int)val("SELECT COUNT(*) FROM inquiries WHERE status = 'new'");
+    $quo = (int)val("SELECT COUNT(*) FROM quotes WHERE status = 'new'");
     return [
         'Overview' => [
             ['index.php', 'Dashboard', 'grid', 0],
+            ['quotes.php', 'Quote requests', 'whatsapp', $quo],
             ['orders.php', 'Orders', 'bag', $new + $pay],
             ['inquiries.php', 'Catering & messages', 'chat', $inq],
             ['customers.php', 'Customers', 'users', 0],

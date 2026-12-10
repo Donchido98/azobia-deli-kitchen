@@ -10,6 +10,9 @@ $pending = (int)val("SELECT COUNT(*) FROM orders WHERE status = 'pending'");
 $reported = (int)val("SELECT COUNT(*) FROM orders WHERE payment_status = 'reported'");
 $unpaidTotal = (float)val("SELECT COALESCE(SUM(total),0) FROM orders WHERE payment_status IN ('unpaid','reported') AND status NOT IN ('cancelled')");
 $inq = (int)val("SELECT COUNT(*) FROM inquiries WHERE status = 'new'");
+$newQuotes = (int)val("SELECT COUNT(*) FROM quotes WHERE status = 'new'");
+$weekQuotes = (int)val('SELECT COUNT(*) FROM quotes WHERE created_at >= ?', [date('Y-m-d', strtotime('-6 days')) . ' 00:00:00']);
+$recentQuotes = rows('SELECT * FROM quotes ORDER BY id DESC LIMIT 6');
 
 // Last 14 days revenue
 $from = date('Y-m-d', strtotime('-13 days'));
@@ -27,6 +30,20 @@ $recent = rows('SELECT * FROM orders ORDER BY id DESC LIMIT 8');
 
 admin_head('Dashboard', 'index.php');
 ?>
+<?php if (quote_mode()): ?>
+<div class="kpis">
+  <a class="kpi <?= $newQuotes ? 'warn' : 'alt' ?>" href="quotes.php?status=new"><span>New quote requests</span><strong><?= $newQuotes ?></strong><small>Reply with a price on WhatsApp</small></a>
+  <a class="kpi" href="quotes.php"><span>Requests this week</span><strong><?= $weekQuotes ?></strong><small><?= $inq ?> new catering / messages</small></a>
+</div>
+<section class="card">
+  <div class="card-head"><h3>Latest quote requests</h3><a class="btn btn-outline btn-sm" href="quotes.php">All requests</a></div>
+  <?php if (!$recentQuotes): ?><div class="empty"><p>No quote requests yet.</p></div><?php else: ?>
+  <div class="tbl-wrap"><table class="tbl list"><thead><tr><th>Request</th><th>Customer</th><th>Type</th><th>Status</th></tr></thead><tbody>
+  <?php foreach ($recentQuotes as $qt): ?><tr onclick="location.href='quotes.php?id=<?= (int)$qt['id'] ?>'"><td><a href="quotes.php?id=<?= (int)$qt['id'] ?>"><strong><?= e($qt['quote_no']) ?></strong></a><small><?= e(date('M j, g:i A', strtotime($qt['created_at']))) ?> · <?= (int)$qt['item_count'] ?> items</small></td><td><?= e($qt['customer_name']) ?><small><?= e($qt['phone']) ?></small></td><td><?= $qt['fulfillment'] === 'delivery' ? 'Delivery' : 'Pickup' ?></td><td><span class="badge qs-<?= e($qt['status']) ?>"><?= e(quote_statuses()[$qt['status']] ?? $qt['status']) ?></span></td></tr><?php endforeach; ?>
+  </tbody></table></div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 <div class="kpis">
   <div class="kpi"><span>Today's orders</span><strong><?= count($todayOrders) ?></strong><small><?= money($todayRev) ?> in sales</small></div>
   <a class="kpi <?= $pending ? 'warn' : 'alt' ?>" href="orders.php?status=pending"><span>New, not confirmed</span><strong><?= $pending ?></strong><small>Tap to review</small></a>
