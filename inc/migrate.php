@@ -3,7 +3,7 @@
  * Automatic database upgrades for sites that are already installed.
  * Runs once per version, on the first page load after new files are uploaded. Safe to re-run.
  */
-const WDK_DB_VERSION = 2;
+const WDK_DB_VERSION = 3;
 
 function run_migrations(): void
 {
@@ -31,6 +31,16 @@ function run_migrations(): void
         save_setting('tiktok', 'https://tiktok.com/@wazobiadelikitchen');
         $oldSteps = "Pick your favourites|Browse the menu and add dishes to your basket. Choose your protein and swallow.\nChoose how to get it|Delivery to your door, or pick up from our kitchen at a time that suits you.\nPay your way|Transfer to our account, pay the rider on delivery, or pay when you pick up.";
         if (str_replace("\r", '', $s['order_steps'] ?? '') === $oldSteps) save_setting('order_steps', $defaults['order_steps']);
+    }
+
+    if ($current < 3) {
+        // v3 (owner, Dec 12 2026): kitchen in Chesapeake, new hours, one Hampton Roads delivery area.
+        save_setting('address', 'Chesapeake, Virginia');
+        save_setting('hours', "Monday – Friday: 8:00 AM – 7:00 PM\nSaturday: 10:00 AM – 6:00 PM\nSunday: Closed");
+        // Switch off the three starter areas (kept, not deleted, so old orders still read well).
+        q("UPDATE delivery_zones SET active = 0 WHERE name IN ('Norfolk & Portsmouth', 'Virginia Beach & Chesapeake', 'Hampton & Newport News')");
+        if (!val("SELECT COUNT(*) FROM delivery_zones WHERE name = 'Hampton Roads, VA'")) insert('delivery_zones', hampton_roads_zone());
+        q("UPDATE delivery_zones SET sort = 1 WHERE name = 'Nationwide shipping (USA)'");
     }
 
     save_setting('db_version', (string)WDK_DB_VERSION);

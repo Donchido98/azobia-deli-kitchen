@@ -33,7 +33,7 @@ Admin → **Payment accounts** holds the options shown at checkout:
 
 ## Delivery
 
-Admin → **Delivery areas**: add each area with a fee, minimum order and delivery time. A "Nationwide shipping (USA)" area is included. Turn every area off to offer pickup only.
+Admin → **Delivery areas**: add each area with a fee, minimum order and delivery time. Two areas come set up: "Hampton Roads, VA" (local delivery) and "Nationwide shipping (USA)". Turn every area off to offer pickup only.
 
 ## Install on cPanel hosting
 

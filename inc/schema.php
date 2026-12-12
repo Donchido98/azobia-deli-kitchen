@@ -89,16 +89,16 @@ function default_settings(): array
         'smtp_user'        => '',
         'smtp_pass'        => '',
         'smtp_secure'      => 'ssl',
-        'address'          => 'Hampton Roads, Virginia',
+        'address'          => 'Chesapeake, Virginia',
         'pickup_address'   => 'Our kitchen address is shared when your order is confirmed.',
         'map_embed_url'    => '',
-        'hours'            => "Mon – Thu: 11:00 AM – 8:00 PM\nFri – Sat: 11:00 AM – 10:00 PM\nSunday: 12:00 PM – 7:00 PM",
+        'hours'            => "Monday – Friday: 8:00 AM – 7:00 PM\nSaturday: 10:00 AM – 6:00 PM\nSunday: Closed",
         'facebook'         => 'https://facebook.com/Wazobiadelikitchen',
         'instagram'        => 'https://www.instagram.com/wazobiadelikitchen',
         'tiktok'           => 'https://tiktok.com/@wazobiadelikitchen',
         'ordering_mode'    => 'quote',
         'quote_intro'      => "Add the dishes you'd like, then send us your list. We'll reply on WhatsApp with a price and confirm your order.",
-        'db_version'       => '2',
+        'db_version'       => '3',
         'youtube'          => '',
         'ordering_open'    => '1',
         'closed_message'   => 'We are not taking online orders right now. Please call or WhatsApp us.',
@@ -145,6 +145,13 @@ function default_settings(): array
         'contact_title'    => 'Come hungry. Leave happy.',
         'footer_text'      => 'Authentic Nigerian & African cuisine, freshly prepared with love. Fresh • Delicious • Made with Love.',
     ];
+}
+
+/** The local delivery area (owner, Dec 2026): one area covering all of Hampton Roads. */
+function hampton_roads_zone(): array
+{
+    return ['name' => 'Hampton Roads, VA', 'areas' => 'We deliver throughout Hampton Roads, VA.',
+            'fee' => 0, 'min_order' => 0, 'eta' => 'Local delivery', 'active' => 1, 'sort' => 0];
 }
 
 function seed_content(): void
@@ -196,9 +203,7 @@ function seed_content(): void
     insert('payment_methods', ['type' => 'cod', 'label' => 'Pay on delivery', 'details' => '', 'instructions' => 'Pay the rider by card, cash or Zelle when your food arrives.', 'active' => 1, 'sort' => 2]);
     insert('payment_methods', ['type' => 'store', 'label' => 'Pay at pickup', 'details' => '', 'instructions' => 'Pay when you collect your order from our kitchen.', 'active' => 1, 'sort' => 3]);
 
-    insert('delivery_zones', ['name' => 'Norfolk & Portsmouth', 'areas' => 'Norfolk, Portsmouth', 'fee' => 6, 'min_order' => 25, 'eta' => '45–60 min', 'active' => 1, 'sort' => 0]);
-    insert('delivery_zones', ['name' => 'Virginia Beach & Chesapeake', 'areas' => 'Virginia Beach, Chesapeake', 'fee' => 8, 'min_order' => 30, 'eta' => '60–75 min', 'active' => 1, 'sort' => 1]);
-    insert('delivery_zones', ['name' => 'Hampton & Newport News', 'areas' => 'Hampton, Newport News', 'fee' => 10, 'min_order' => 35, 'eta' => '60–90 min', 'active' => 1, 'sort' => 2]);
+    insert('delivery_zones', hampton_roads_zone());
     insert('delivery_zones', ['name' => 'Nationwide shipping (USA)', 'areas' => 'Anywhere in the US. Soups and stews ship chilled in insulated packaging.', 'fee' => 35, 'min_order' => 80, 'eta' => '2–3 days', 'active' => 1, 'sort' => 3]);
 
     $t = [
