@@ -4,6 +4,13 @@ require __DIR__ . '/inc/layout.php';
 
 $cats  = rows('SELECT * FROM categories WHERE active = 1 ORDER BY sort, id');
 $items = rows('SELECT * FROM menu_items WHERE is_available = 1 ORDER BY sort, id');
+// Menu order: by section, and inside each section dishes with a photo come first,
+// so text-only cards (no photo uploaded yet) sit together in tidy rows.
+$catOrder = array_flip(array_column($cats, 'id'));
+$pos = array_flip(array_column($items, 'id'));
+$noPhoto = fn($i) => trim((string)$i['image']) === '';
+usort($items, fn($a, $b) => [$catOrder[$a['category_id']] ?? 999, $noPhoto($a), $pos[$a['id']]]
+                          <=> [$catOrder[$b['category_id']] ?? 999, $noPhoto($b), $pos[$b['id']]]);
 $featured = array_values(array_filter($items, fn($i) => $i['is_featured']));
 $zones = rows('SELECT * FROM delivery_zones WHERE active = 1 ORDER BY sort, id');
 $pays  = rows('SELECT * FROM payment_methods WHERE active = 1 ORDER BY sort, id');
@@ -154,12 +161,16 @@ page_head('', 'home');
     <div class="menu-grid" data-menu-grid>
       <?php foreach ($items as $it): ?>
         <?php $sizes = parse_sizes($it['sizes'] ?? ''); $catName = $catNames[$it['category_id']] ?? ''; ?>
-        <article class="dish reveal" data-dish="<?= (int)$it['id'] ?>" data-cat="<?= (int)$it['category_id'] ?>" data-name="<?= e(strtolower($it['name'] . ' ' . $it['description'] . ' ' . $it['tags'] . ' ' . $catName)) ?>">
+        <article class="dish reveal<?= trim((string)$it['image']) === '' ? ' no-img' : '' ?>" data-dish="<?= (int)$it['id'] ?>" data-cat="<?= (int)$it['category_id'] ?>" data-name="<?= e(strtolower($it['name'] . ' ' . $it['description'] . ' ' . $it['tags'] . ' ' . $catName)) ?>">
+          <?php $hasImg = trim((string)$it['image']) !== ''; ?>
+          <?php if ($hasImg): ?>
           <button class="dish-img" data-add-item="<?= (int)$it['id'] ?>" aria-label="View <?= e($it['name']) ?>">
             <?= dish_visual($it, $catName) ?>
             <?php if ($it['tags']): ?><span class="tag"><?= e(explode(',', $it['tags'])[0]) ?></span><?php endif; ?>
           </button>
+          <?php endif; ?>
           <div class="dish-body">
+            <?php if (!$hasImg && $it['tags']): ?><span class="tag tag-inline"><?= e(explode(',', $it['tags'])[0]) ?></span><?php endif; ?>
             <div class="dish-top"><h3><?= e($it['name']) ?></h3><?php if ($showPrices): ?><span class="price" data-card-price><?= ($sizes ? $sizes[0]['price'] : (float)$it['price']) > 0 ? money($sizes ? $sizes[0]['price'] : $it['price']) : 'Ask us' ?></span><?php endif; ?></div>
             <?php if (trim((string)$it['description']) !== ''): ?><p><?= e($it['description']) ?></p><?php else: ?><span class="dish-gap"></span><?php endif; ?>
             <?php if ($sizes): ?>

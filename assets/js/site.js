@@ -121,7 +121,7 @@
     return (size ? size.price : m.price) + o.filter(x => !x.size).reduce((s, x) => s + (x.price || 0), 0);
   };
   // Picture for a dish: its photo, or a small branded tile when there is no photo.
-  const thumb = m => m.img ? `<img src="${esc(m.img)}" alt="">` : `<span class="dish-ph ph-mini" aria-hidden="true"><img class="ph-mark" src="${esc(W.emblem)}" alt=""></span>`;
+  const thumb = m => m.img ? `<img src="${esc(m.img)}" alt="">` : `<span class="ci-initial" aria-hidden="true">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`;
   const subtotal = () => cart.reduce((s, l) => s + linePrice(l) * l.qty, 0);
   const count = () => cart.reduce((s, l) => s + l.qty, 0);
 
@@ -188,8 +188,9 @@
   const openItem = (id, size) => {
     cur = byId[id]; if (!cur) return; qty = 1;
     const vis = $('[data-im-visual]');
-    vis.innerHTML = cur.img ? `<img data-im-img src="${esc(cur.img)}" alt="${esc(cur.name)}">`
-      : `<span class="dish-ph ph-green"><img class="ph-mark" src="${esc(W.emblem)}" alt="">${cur.catName ? `<small>${esc(cur.catName)}</small>` : ''}</span>`;
+    // No photo yet: the dialog shows only the text side.
+    vis.hidden = !cur.img; im.querySelector('.item-card')?.classList.toggle('no-img', !cur.img);
+    vis.innerHTML = cur.img ? `<img data-im-img src="${esc(cur.img)}" alt="${esc(cur.name)}">` : '';
     $('[data-im-name]').textContent = cur.name; $('[data-im-desc]').textContent = cur.desc;
     $('[data-im-qty]').textContent = 1; $('[data-im-note]').value = '';
     $('[data-im-opts]').innerHTML = cur.opts.map((g, gi) => {

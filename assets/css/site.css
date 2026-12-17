@@ -596,3 +596,14 @@ textarea { resize: vertical; }
 .dish-foot .btn-sm { padding: 8px 16px; }
 .sizes.single .size.on { background: transparent; color: var(--green); box-shadow: none; }
 .sizes.single .size.on small { color: var(--orange-deep); }
+
+/* ---------- Dishes with no photo yet: text-only card ---------- */
+.dish.no-img { border-top: 4px solid var(--gold); }
+.dish.no-img .dish-body { padding-top: 18px; }
+
+.tag-inline { position: static !important; align-self: flex-start; margin-bottom: 8px; }
+.dish.no-img p { -webkit-line-clamp: 4; }
+.item-card.no-img { grid-template-columns: 1fr; max-width: 560px; }
+.ci-initial { width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center; background: var(--cream); color: var(--green); font-family: var(--f-display); font-weight: 800; font-size: 1.6rem; border: 1px solid var(--line); }
+.dish.no-img { align-self: start; }
+.dish.no-img p { min-height: calc(2 * 1.45em); -webkit-line-clamp: 2; }
