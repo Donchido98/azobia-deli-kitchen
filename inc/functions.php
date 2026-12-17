@@ -52,8 +52,52 @@ function save_setting(string $key, string $value): void
 }
 
 /** Quote mode: prices are hidden and the basket becomes a WhatsApp quote request. */
+/** Catering form choices. */
+function catering_styles(): array
+{
+    return [
+        'buffet'  => ['Buffet service', 'We set up, serve and clear', 'users'],
+        'dropoff' => ['Food drop-off', 'Delivered hot in trays', 'truck'],
+    ];
+}
+function catering_durations(): array
+{
+    return ['Up to 2 hours', '2 – 3 hours', '3 – 4 hours', '4 – 6 hours', 'More than 6 hours', 'Not sure yet'];
+}
+
 function quote_mode(): bool { return setting('ordering_mode', 'quote') !== 'checkout'; }
-function show_prices(): bool { return !quote_mode(); }
+function show_prices(): bool { return !quote_mode() || setting('show_prices', '1') === '1'; }
+
+/** Sizes, one per line: "12\" tray = 150". The price is the full price for that size. */
+function parse_sizes(?string $text): array
+{
+    $out = [];
+    foreach (preg_split('/\r?\n/', (string)$text) as $line) {
+        $line = trim($line);
+        if ($line === '') continue;
+        $price = 0.0;
+        if (preg_match('/^(.*?)\s*[=|]\s*\$?\s*([0-9]+(?:\.[0-9]+)?)\s*$/', $line, $m)) { $line = trim($m[1]); $price = (float)$m[2]; }
+        if ($line !== '') $out[] = ['label' => $line, 'price' => $price];
+    }
+    return $out;
+}
+
+/** All choice groups for a dish: its sizes first (as a required "Size" group with full prices), then its extras. */
+function item_groups(array $item): array
+{
+    $groups = [];
+    $sizes = parse_sizes($item['sizes'] ?? '');
+    if ($sizes) $groups[] = ['name' => 'Size', 'required' => true, 'size' => true, 'choices' => $sizes];
+    foreach (parse_options($item['options'] ?? '') as $g) $groups[] = $g + ['size' => false];
+    return $groups;
+}
+
+/** Lowest price a customer can pay for a dish (the smallest size, or the base price). */
+function item_from_price(array $item): float
+{
+    $sizes = parse_sizes($item['sizes'] ?? '');
+    return $sizes ? min(array_column($sizes, 'price')) : (float)$item['price'];
+}
 
 function new_quote_number(): string
 {
@@ -293,4 +337,22 @@ function paginate(int $total, int $per, int $page): array
     $pages = max(1, (int)ceil($total / $per));
     $page = min(max(1, $page), $pages);
     return [$page, $pages, ($page - 1) * $per];
+}
+
+/**
+ * The picture area of a dish card. With no photo uploaded it draws a branded card
+ * (brand colour, gold calabash pattern, the emblem and the section name) so the menu still looks finished.
+ */
+function dish_visual(array $item, string $category = '', bool $lazy = true): string
+{
+    $name = (string)($item['name'] ?? '');
+    if (trim((string)($item['image'] ?? '')) !== '') {
+        return '<img src="' . e(img($item['image'])) . '" alt="' . e($name) . '"' . ($lazy ? ' loading="lazy"' : '') . '>';
+    }
+    $tones = ['green', 'ink', 'kola', 'leaf'];
+    $tone = $tones[crc32($category ?: $name) % count($tones)];
+    return '<span class="dish-ph ph-' . $tone . '" role="img" aria-label="' . e($name) . '">'
+        . '<img class="ph-mark" src="' . e(url('assets/img/brand/emblem-cream.svg')) . '" alt="">'
+        . ($category !== '' ? '<small>' . e($category) . '</small>' : '')
+        . '</span>';
 }

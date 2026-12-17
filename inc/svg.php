@@ -27,6 +27,8 @@ function site_logo(bool $onDark = false): string
 function icon(string $name, int $size = 20): string
 {
     $p = [
+        'play'    => '<path d="M8 5.5v13l11-6.5z"/>',
+        'info'    => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
         'cart'    => '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
         'user'    => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
         'phone'   => '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',

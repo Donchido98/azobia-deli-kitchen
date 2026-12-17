@@ -98,9 +98,23 @@
   /* ---------- Cart (localStorage) ---------- */
   const KEY = 'wdk_cart_v1';
   let cart = [];
-  try { cart = JSON.parse(localStorage.getItem(KEY) || '[]').filter(l => byId[l.id]); } catch { cart = []; }
+  try {
+    // Drop lines whose dish is gone, or whose size no longer exists after the menu was edited.
+    cart = JSON.parse(localStorage.getItem(KEY) || '[]').filter(l => {
+      const m = byId[l.id]; if (!m) return false;
+      const sz = m.opts.find(g => g.size), picked = (l.opts || []).find(o => o.size);
+      if (!sz) return !picked;
+      const c = picked && sz.choices.find(c => c.label === picked.label);
+      if (!c) return false; picked.price = c.price; return true;
+    });
+  } catch { cart = []; }
   const save = () => { localStorage.setItem(KEY, JSON.stringify(cart)); renderCart(); };
-  const linePrice = l => { const m = byId[l.id]; return m.price + (l.opts || []).reduce((s, o) => s + (o.price || 0), 0); };
+  const linePrice = l => {
+    const m = byId[l.id], o = l.opts || [], size = o.find(x => x.size);
+    return (size ? size.price : m.price) + o.filter(x => !x.size).reduce((s, x) => s + (x.price || 0), 0);
+  };
+  // Picture for a dish: its photo, or a small branded tile when there is no photo.
+  const thumb = m => m.img ? `<img src="${esc(m.img)}" alt="">` : `<span class="dish-ph ph-mini" aria-hidden="true"><img class="ph-mark" src="${esc(W.emblem)}" alt=""></span>`;
   const subtotal = () => cart.reduce((s, l) => s + linePrice(l) * l.qty, 0);
   const count = () => cart.reduce((s, l) => s + l.qty, 0);
 
@@ -120,9 +134,9 @@
     itemsEl.innerHTML = cart.map((l, i) => {
       const m = byId[l.id];
       const opts = (l.opts || []).map(o => o.label).join(', ');
-      return `<div class="ci"><img src="${esc(m.img)}" alt=""><div><strong>${esc(m.name)}</strong>${opts ? `<small>${esc(opts)}</small>` : ''}${l.note ? `<small>“${esc(l.note)}”</small>` : ''}
+      return `<div class="ci">${thumb(m)}<div><strong>${esc(m.name)}</strong>${opts ? `<small>${esc(opts)}</small>` : ''}${l.note ? `<small>“${esc(l.note)}”</small>` : ''}
         <div class="qty sm" style="margin-top:6px"><button data-dec="${i}" aria-label="Less">−</button><output>${l.qty}</output><button data-inc="${i}" aria-label="More">+</button></div></div>
-        <div class="ci-r">${W.quote ? '' : `<span class="ci-price">${money(linePrice(l) * l.qty)}</span>`}<button class="btn btn-ghost btn-sm" data-rm="${i}">Remove</button></div></div>`;
+        <div class="ci-r">${!W.prices ? '' : `<span class="ci-price">${money(linePrice(l) * l.qty)}</span>`}<button class="btn btn-ghost btn-sm" data-rm="${i}">Remove</button></div></div>`;
     }).join('');
   }
   itemsEl?.addEventListener('click', e => {
@@ -138,7 +152,8 @@
     ex ? ex.qty += line.qty : cart.push(line);
     save();
     const cb = $('.cart-btn'); cb?.classList.remove('bump'); void cb?.offsetWidth; cb?.classList.add('bump');
-    toast(`${byId[line.id].name} added to basket`);
+    const sz = line.opts.find(o => o.size);
+    toast(`${byId[line.id].name}${sz ? ' (' + sz.label + ')' : ''} added to basket`);
   };
 
   /* ---------- Modals ---------- */
@@ -158,28 +173,61 @@
   let cur = null, qty = 1;
   const imTotal = () => {
     if (!cur || !$('[data-im-total]')) return;
-    const extra = $$('input:checked', $('[data-im-opts]')).reduce((s, i) => s + (+i.dataset.price || 0), 0);
-    $('[data-im-total]').textContent = money((cur.price + extra) * qty);
+    const picked = $$('input:checked', $('[data-im-opts]'));
+    const size = picked.find(i => i.dataset.size);
+    const extra = picked.filter(i => !i.dataset.size).reduce((s, i) => s + (+i.dataset.price || 0), 0);
+    $('[data-im-total]').textContent = money(((size ? +size.dataset.price : cur.price) + extra) * qty);
   };
-  const openItem = id => {
+  const openItem = (id, size) => {
     cur = byId[id]; if (!cur) return; qty = 1;
-    $('[data-im-img]').src = cur.img; $('[data-im-img]').alt = cur.name;
+    const vis = $('[data-im-visual]');
+    vis.innerHTML = cur.img ? `<img data-im-img src="${esc(cur.img)}" alt="${esc(cur.name)}">`
+      : `<span class="dish-ph ph-green"><img class="ph-mark" src="${esc(W.emblem)}" alt="">${cur.catName ? `<small>${esc(cur.catName)}</small>` : ''}</span>`;
     $('[data-im-name]').textContent = cur.name; $('[data-im-desc]').textContent = cur.desc;
     $('[data-im-qty]').textContent = 1; $('[data-im-note]').value = '';
-    $('[data-im-opts]').innerHTML = cur.opts.map((g, gi) => `<fieldset class="opt-group"><legend>${esc(g.name)} <small class="${g.required ? '' : 'opt'}">${g.required ? 'Required' : 'Optional'}</small></legend><div class="opt-list">${
-      g.choices.map((c, ci) => `<label class="opt"><input type="${g.required ? 'radio' : 'checkbox'}" name="g${gi}" data-group="${esc(g.name)}" data-label="${esc(c.label)}" data-price="${c.price}" ${g.required && ci === 0 ? 'checked' : ''}><span>${esc(c.label)}${c.price ? ` <em>+${money(c.price)}</em>` : ''}</span></label>`).join('')}</div></fieldset>`).join('');
+    $('[data-im-opts]').innerHTML = cur.opts.map((g, gi) => {
+      const pre = g.size ? Math.max(0, g.choices.findIndex(c => c.label === size)) : 0;
+      return `<fieldset class="opt-group${g.size ? ' is-size' : ''}"><legend>${esc(g.name)} <small class="${g.required ? '' : 'opt'}">${g.required ? 'Required' : 'Optional'}</small></legend><div class="opt-list">${
+      g.choices.map((c, ci) => `<label class="opt"><input type="${g.required ? 'radio' : 'checkbox'}" name="g${gi}" data-group="${esc(g.name)}" data-label="${esc(c.label)}" data-price="${c.price}"${g.size ? ' data-size="1"' : ''} ${g.required && ci === pre ? 'checked' : ''}><span>${esc(c.label)}${c.price ? (g.size ? ` <em>${money(c.price)}</em>` : ` <em>+${money(c.price)}</em>`) : ''}</span></label>`).join('')}</div></fieldset>`;
+    }).join('');
     imTotal(); openModal(im);
   };
   im?.addEventListener('change', imTotal);
   im?.addEventListener('click', e => {
     const q = e.target.closest('[data-qty]'); if (q) { qty = Math.max(1, Math.min(50, qty + +q.dataset.qty)); $('[data-im-qty]').textContent = qty; imTotal(); }
     if (e.target.closest('[data-im-add]')) {
-      const opts = $$('input:checked', $('[data-im-opts]')).map(i => ({ group: i.dataset.group, label: i.dataset.label, price: +i.dataset.price || 0 }));
+      const opts = $$('input:checked', $('[data-im-opts]')).map(i => ({ group: i.dataset.group, label: i.dataset.label, price: +i.dataset.price || 0, size: !!i.dataset.size }));
       addToCart({ id: cur.id, qty, opts, note: $('[data-im-note]').value.trim().slice(0, 200) });
       closeModal(im);
     }
   });
-  document.addEventListener('click', e => { const a = e.target.closest('[data-add-item]'); if (a) { e.preventDefault(); openItem(+a.dataset.addItem); } });
+  const cardSize = id => $(`[data-dish="${id}"] .size.on`)?.dataset.size;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-add-item]'); if (a) { e.preventDefault(); openItem(+a.dataset.addItem, cardSize(a.dataset.addItem)); return; }
+    // Size buttons on a card: pick one, and the card price follows.
+    const sb = e.target.closest('.sizes .size');
+    if (sb) {
+      const card = sb.closest('[data-dish]');
+      $$('.size', card).forEach(b => { const on = b === sb; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+      const p = $('[data-card-price]', card); if (p && W.prices) p.textContent = money(+sb.dataset.price);
+      return;
+    }
+    // "Add" on a card: straight into the basket with the chosen size, unless the dish has other choices to make.
+    const qa = e.target.closest('[data-quick-add]');
+    if (qa) {
+      const m = byId[+qa.dataset.quickAdd]; if (!m) return;
+      if (m.opts.some(g => !g.size)) { openItem(m.id, cardSize(m.id)); return; }
+      const sg = m.opts.find(g => g.size), label = cardSize(m.id);
+      const c = sg && (sg.choices.find(x => x.label === label) || sg.choices[0]);
+      addToCart({ id: m.id, qty: 1, opts: c ? [{ group: sg.name, label: c.label, price: c.price, size: true }] : [], note: '' });
+    }
+  });
+  // Arrow keys move between size buttons, like a radio group.
+  document.addEventListener('keydown', e => {
+    const sb = e.target.closest && e.target.closest('.sizes .size'); if (!sb || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const all = $$('.size', sb.parentElement), n = all[(all.indexOf(sb) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
+    n.focus(); n.click(); e.preventDefault();
+  });
 
   /* ---------- Checkout ---------- */
   const co = $('[data-checkout-modal]'), form = $('[data-checkout-form]');
@@ -192,7 +240,7 @@
     step = n; msg.textContent = '';
     $$('[data-pane]', form).forEach(p => p.hidden = +p.dataset.pane !== n);
     $$('.co-steps span', form).forEach((s, i) => s.classList.toggle('on', i < n));
-    $('[data-co-back]').hidden = n === 1; $('[data-co-next]').hidden = n === 3; $('[data-co-submit]').hidden = n !== 3;
+    $('[data-co-back]').hidden = n === 1; $('[data-co-next]').hidden = n === 3; $('[data-co-submit]').hidden = n !== 3; $('[data-co-allergy]') && ($('[data-co-allergy]').hidden = n !== 3);
     if (n === 3) renderSummary();
   };
   const syncFulfil = () => {
@@ -234,6 +282,8 @@
     e.preventDefault();
     if (!form.querySelector('[name=payment_method_id]:checked')) { msg.textContent = 'Please choose how you will pay.'; return; }
     if (form.save_account?.checked && (form.password.value.length < 8 || !form.email.value)) { msg.textContent = 'To save your details, add your email and a password of 8+ characters.'; return; }
+    const al = $('[data-co-allergy] [data-allergy]');
+    if (al && !al.checked) { al.focus(); $('[data-co-msg]').textContent = 'Please read the allergy notice and tick the box.'; return; }
     const btn = $('[data-co-submit]'); btn.disabled = true; btn.textContent = 'Placing order…';
     const fd = new FormData(form);
     fd.append('cart', JSON.stringify(cart.map(l => ({ id: l.id, qty: l.qty, opts: (l.opts || []).map(o => ({ group: o.group, label: o.label })), note: l.note || '' }))));
@@ -257,16 +307,16 @@
   });
 
 
-  /* ---------- Quote request (prices hidden; basket goes to WhatsApp) ---------- */
+  /* ---------- Quote request (basket goes to WhatsApp) ---------- */
   const qm = $('[data-quote-modal]'), qf = $('[data-quote-form]');
   if (qm && qf) {
     const qmsg = $('[data-qt-msg]');
-    const lineText = l => `${l.qty} × ${byId[l.id].name}${(l.opts || []).length ? ' (' + l.opts.map(o => o.label).join(', ') + ')' : ''}${l.note ? ' “' + l.note + '”' : ''}`;
+    const lineText = l => `${l.qty} × ${byId[l.id].name}${(l.opts || []).length ? ' (' + l.opts.map(o => o.label).join(', ') + ')' : ''}${l.note ? ' “' + l.note + '”' : ''}${W.prices ? ' · ' + money(linePrice(l) * l.qty) : ''}`;
     const syncQ = () => { const f = qf.querySelector('[name=fulfillment]:checked')?.value; $$('[data-when]', qf).forEach(el => el.hidden = el.dataset.when !== f); };
     $('[data-quote]')?.addEventListener('click', () => {
       if (!cart.length) return;
       closeModal(cartEl); qf.hidden = false; $('[data-qt-done]').hidden = true; qmsg.textContent = '';
-      $('[data-qt-list]').innerHTML = '<strong>Your list</strong><ul>' + cart.map(l => `<li>${esc(lineText(l))}</li>`).join('') + '</ul>';
+      $('[data-qt-list]').innerHTML = '<strong>Your list</strong><ul>' + cart.map(l => `<li>${esc(lineText(l))}</li>`).join('') + '</ul>' + (W.prices ? `<p class="qt-total">Estimated total <b>${money(subtotal())}</b></p>` : '');
       syncQ(); openModal(qm);
     });
     qf.addEventListener('change', e => { if (e.target.name === 'fulfillment') syncQ(); });
@@ -275,6 +325,8 @@
       for (const k of ['name', 'phone']) if (!qf[k].value.trim()) { qf[k].focus(); qmsg.textContent = 'Please add your ' + k + '.'; return; }
       if (qf.querySelector('[name=fulfillment]:checked')?.value === 'delivery' && !qf.address.value.trim()) { qf.address.focus(); qmsg.textContent = 'Please add your delivery address.'; return; }
       if (qf.email.value && !qf.email.checkValidity()) { qf.email.focus(); qmsg.textContent = 'That email address does not look right.'; return; }
+      const al = qf.querySelector('[data-allergy]');
+      if (al && !al.checked) { al.focus(); qmsg.textContent = 'Please read the allergy notice and tick the box.'; return; }
       // Open the WhatsApp tab now (inside the click) so browsers don't block it; we point it at the chat once saved.
       let win = null; try { win = window.open('', '_blank'); } catch { win = null; }
       const btn = $('[data-qt-submit]'); btn.disabled = true;
@@ -291,7 +343,7 @@
         d.innerHTML = `<div class="tick"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m5 12 5 5 9-10"/></svg></div>
           <h3 class="h3">Thank you, ${esc(data.name)}! Your request is saved.</h3>
           <div>Your request number<div class="order-no">${esc(data.quote_no)}</div></div>
-          <p class="muted">${win ? 'WhatsApp opened in a new tab. Press <strong>send</strong> there and we\'ll reply with your price.' : 'Tap the button below to send your list on WhatsApp, and we\'ll reply with your price.'}</p>
+          <p class="muted">${win ? 'WhatsApp opened in a new tab. Press <strong>send</strong> there and we\'ll confirm your order.' : 'Tap the button below to send your list on WhatsApp, and we\'ll confirm your order.'}</p>
           ${data.whatsapp ? `<a class="btn btn-wa btn-lg" target="_blank" rel="noopener" href="${esc(data.whatsapp)}">Open WhatsApp</a>` : ''}`;
       } catch (err) {
         if (win) win.close();
@@ -324,6 +376,61 @@
     addEventListener('pointerup', () => { down = false; el.style.scrollSnapType = ''; });
     el.addEventListener('pointermove', e => { if (down) el.scrollLeft = sl - (e.clientX - sx); });
   });
+
+  /* ---------- "Show me how to order": a short guided tour that types out each step ---------- */
+  (() => {
+    const start = $$('[data-tour-start]'); if (!start.length) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const firstSized = () => $$('[data-dish]').find(d => !d.hidden && d.querySelector('.sizes')) || $$('[data-dish]').find(d => !d.hidden);
+    const steps = [
+      { el: () => $('.menu-tools'), t: 'Find your dishes', d: 'Tap a section like Rice, Soups or Stews, or search for a dish by name.' },
+      { el: () => firstSized()?.querySelector('.sizes') || firstSized(), t: 'Choose a size', d: 'Pick 2 L, a 12" tray or a 24" tray (or pieces). The price on the card changes with the size.' },
+      { el: () => firstSized()?.querySelector('[data-quick-add]'), t: 'Add it to your basket', d: 'Tap Add. Repeat for every dish you want. Tap the picture to see details and add a special request.' },
+      { el: () => $('.cart-btn'), t: 'Open your basket', d: 'Check your list and the estimated total, and change quantities if you need to.' },
+      { el: () => $('.cart-btn'), t: 'Send your request', d: 'Tap Request a quote, add your name and phone, choose your spice level (1 to 5) and pickup or delivery, tick the allergy notice, then send it on WhatsApp. We reply with your final total.' },
+    ];
+    let i = 0, ring, tip, timer;
+    const close = () => { clearInterval(timer); ring?.remove(); tip?.remove(); ring = tip = null; document.removeEventListener('keydown', onKey); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+    const onKey = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+    const target = () => steps[i].el();
+    function place() {
+      const el = target(); if (!el || !ring) return;
+      const r = el.getBoundingClientRect(), pad = 8;
+      Object.assign(ring.style, { top: r.top - pad + 'px', left: r.left - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+      const tw = tip.offsetWidth, th = tip.offsetHeight, vw = innerWidth, vh = innerHeight;
+      let top = r.bottom + 16; if (top + th > vh - 12) top = Math.max(12, r.top - th - 16);
+      let left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), vw - tw - 12);
+      tip.style.top = top + 'px'; tip.style.left = left + 'px';
+    }
+    function type(el, text) {
+      clearInterval(timer); el.classList.remove('done');
+      if (calm) { el.textContent = text; el.classList.add('done'); return; }
+      let n = 0; el.textContent = '';
+      timer = setInterval(() => { el.textContent = text.slice(0, ++n); if (n >= text.length) { clearInterval(timer); el.classList.add('done'); } }, 16);
+    }
+    function show() {
+      const st = steps[i], el = target();
+      if (!el) { close(); return; }
+      el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+      tip.innerHTML = `<div class="tt-step">Step ${i + 1} of ${steps.length}</div><h4></h4><p aria-live="polite"></p>
+        <div class="tt-nav"><button type="button" class="btn btn-ghost btn-sm" data-tt="skip">Close</button><span class="tt-dots">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>
+        <span>${i ? '<button type="button" class="btn btn-ghost btn-sm" data-tt="back">Back</button>' : ''}<button type="button" class="btn btn-green btn-sm" data-tt="next">${i === steps.length - 1 ? 'Got it' : 'Next'}</button></span></div>`;
+      tip.querySelector('h4').textContent = st.t;
+      type(tip.querySelector('p'), st.d);
+      setTimeout(place, calm ? 0 : 380); place();
+      tip.querySelector('[data-tt=next]').focus({ preventScroll: true });
+    }
+    function go(d) { const n = i + d; if (n < 0) return; if (n >= steps.length) { close(); return; } i = n; show(); }
+    start.forEach(b => b.addEventListener('click', () => {
+      close(); i = 0;
+      ring = document.createElement('div'); ring.className = 'tour-ring';
+      tip = document.createElement('div'); tip.className = 'tour-tip'; tip.setAttribute('role', 'dialog'); tip.setAttribute('aria-label', 'How to order');
+      document.body.append(ring, tip);
+      tip.addEventListener('click', e => { const a = e.target.closest('[data-tt]')?.dataset.tt; if (a === 'next') go(1); if (a === 'back') go(-1); if (a === 'skip') close(); });
+      document.addEventListener('keydown', onKey); window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
+      show();
+    }));
+  })();
 
   renderCart();
 })();

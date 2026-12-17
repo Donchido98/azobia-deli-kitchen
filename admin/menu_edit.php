@@ -12,7 +12,9 @@ if (!$cats) { flash('Create a menu category first.', 'error'); redirect(url('adm
 $fields = [
     'name' => ['Dish name', 'text', 'required' => true],
     'category_id' => ['Category', 'select', 'options' => array_column($cats, 'name', 'id')],
-    'price' => ['Base price' . (quote_mode() ? ' (hidden from customers in quote mode)' : ''), 'money'],
+    'sizes' => ['Sizes & prices', 'textarea', 'rows' => 4, 'full' => true, 'placeholder' => "2 L = 145\n12\" tray = 175\n24\" tray = 350",
+                'help' => 'One size per line: name = price, e.g. 12" tray = 150 or 10 pcs = 80. Customers pick a size with buttons on the dish card. Leave empty to use the single price below.'],
+    'price' => ['Price (only for dishes without sizes)', 'money'],
     'description' => ['Description', 'textarea', 'rows' => 3],
     'image' => ['Photo', 'image', 'help' => 'Tip: a square or 4:3 photo, shot from above or at 45°, in daylight, looks best.'],
     'options' => ['Choices & extras', 'textarea', 'rows' => 4, 'placeholder' => "Protein*: Chicken, Beef, Goat meat +3\nSwallow*: Pounded yam, Eba, Fufu\nExtras: Dodo +3, Moi moi +4",
@@ -53,10 +55,11 @@ admin_head($item ? 'Edit dish' : 'Add dish', 'menu.php');
   <aside class="preview-col">
     <p class="side-h dark">Live preview</p>
     <article class="dish preview" data-preview-card>
-      <div class="dish-img"><img src="<?= e(img($val['image'] ?? '')) ?>" alt="" data-pv-img></div>
+      <div class="dish-img"><?php if (trim((string)($val['image'] ?? '')) === ''): ?><?= dish_visual($val + ['name' => 'Dish name'], (string)(array_column($cats, 'name', 'id')[$val['category_id'] ?? 0] ?? '')) ?><img src="" alt="" data-pv-img hidden><?php else: ?><img src="<?= e(img($val['image'])) ?>" alt="" data-pv-img><?php endif; ?></div>
       <div class="dish-body">
-        <div class="dish-top"><h3 data-pv-name><?= e($val['name'] ?? 'Dish name') ?></h3><span class="price" data-pv-price><?= money($val['price'] ?? 0) ?></span></div>
+        <div class="dish-top"><h3 data-pv-name><?= e($val['name'] ?? 'Dish name') ?></h3><span class="price" data-pv-price><?= money(item_from_price($val)) ?></span></div>
         <p data-pv-desc><?= e($val['description'] ?? '') ?></p>
+        <div class="sizes" data-pv-sizes hidden></div>
         <div class="dish-foot"><span></span><span class="btn btn-green btn-sm"><?= icon('plus', 16) ?> Add</span></div>
       </div>
     </article>

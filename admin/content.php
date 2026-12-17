@@ -15,6 +15,7 @@ $sections = [
         'logo_light' => $I('Logo (for dark green backgrounds)'),
         'favicon' => $I('Browser icon (favicon)'),
         'announcement' => $T('Announcement bar (leave empty to hide)', ['full' => true]),
+        'allergy_notice' => $A('Allergy notice (shown under the menu, and customers tick it before sending a request or order; leave empty to hide)', ['rows' => 3]),
         'seo_title' => $T('Google title', ['full' => true]),
         'seo_description' => $A('Google description', ['rows' => 2]),
     ]],
@@ -49,7 +50,10 @@ $sections = [
         'values' => $A('Values (one per line: Title|Description)', ['rows' => 5]),
     ]],
     'ordering' => ['How ordering works', [
-        'order_steps' => $A('Steps (one per line: Title|Description)', ['rows' => 4]),
+        'order_steps' => $A('Steps (one per line: Title|Description)', ['rows' => 5]),
+        'notice_time' => $T('Order notice time (leave empty to hide)', ['placeholder' => 'e.g. 48 hours before you need it']),
+        'pickup_days' => $T('Pickup days (leave empty to hide)', ['placeholder' => 'e.g. Mondays and Tuesdays, order by Friday']),
+        'shipping_cost' => $T('Shipping cost (leave empty to hide)', ['placeholder' => 'e.g. $49 per insulated box (up to 4 meals)', 'full' => true]),
         'pickup_address' => $A('Pickup instructions shown at checkout', ['rows' => 2]),
     ]],
     'catering' => ['Catering & sections', [

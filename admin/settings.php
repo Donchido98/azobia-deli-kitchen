@@ -4,7 +4,8 @@ require dirname(__DIR__) . '/inc/admin.php';
 $me = require_owner();
 
 $fields = [
-    'ordering_mode' => ['How customers order', 'select', 'options' => ['quote' => 'Request a quote on WhatsApp (prices hidden)', 'checkout' => 'Online checkout with prices'], 'help' => 'Quote mode hides every price and turns the basket into a WhatsApp quote request.'],
+    'ordering_mode' => ['How customers order', 'select', 'options' => ['quote' => 'Request a quote on WhatsApp', 'checkout' => 'Online checkout with prices'], 'help' => 'Quote mode turns the basket into a WhatsApp quote request instead of an online order.'],
+    'show_prices' => ['Show prices in quote mode', 'select', 'options' => ['1' => 'Yes, show dish and size prices', '0' => 'No, hide all prices'], 'help' => 'Customers still send a quote request on WhatsApp. You confirm the final price.'],
     'ordering_open' => ['Accept online orders', 'checkbox'],
     'closed_message' => ['Message when orders are closed', 'text', 'full' => true],
     'currency_symbol' => ['Currency symbol', 'text'],

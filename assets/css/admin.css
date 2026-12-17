@@ -113,3 +113,15 @@ body.admin { background: #F4EEE0; display: grid; grid-template-columns: 264px 1f
   .order-grid { grid-template-columns: 1fr 1fr; }
   .card { border: 1px solid #ccc; break-inside: avoid; }
 }
+
+/* Sizes */
+.da-sizes { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.da-sizes span { font-size: 12px; font-weight: 700; background: var(--cream-2, #FBF6EA); border: 1px solid var(--line, #E7D9B9); border-radius: 999px; padding: 2px 8px; }
+.da-img .dish-ph { padding: 12px 14px; }
+.size-editor { display: grid; gap: 8px; margin-top: 6px; }
+.size-row { display: grid; grid-template-columns: 1fr 140px auto; gap: 8px; align-items: center; }
+.size-row .money-in { margin: 0; }
+.size-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.form-grid > .size-editor { grid-column: 1 / -1; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--cream-2, #FBF6EA); }
+.size-row input[data-l] { min-width: 0; }
+@media (max-width: 600px) { .size-row { grid-template-columns: 1fr 110px; } .size-row [data-x] { grid-column: 1 / -1; justify-self: start; } }

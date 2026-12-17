@@ -21,7 +21,7 @@ function schema_sql(string $driver): array
             sort INT NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1)$end",
         "CREATE TABLE IF NOT EXISTS menu_items (
             id $id, category_id $fk, name VARCHAR(160) NOT NULL, slug VARCHAR(180), description $txt,
-            price $money NOT NULL DEFAULT 0, image VARCHAR(255), options $txt, tags VARCHAR(255),
+            price $money NOT NULL DEFAULT 0, sizes $txt, image VARCHAR(255), options $txt, tags VARCHAR(255),
             spice TINYINT NOT NULL DEFAULT 0, is_featured TINYINT NOT NULL DEFAULT 0, is_available TINYINT NOT NULL DEFAULT 1,
             sort INT NOT NULL DEFAULT 0, created_at DATETIME)$end",
         "CREATE TABLE IF NOT EXISTS payment_methods (
@@ -52,7 +52,7 @@ function schema_sql(string $driver): array
             active TINYINT NOT NULL DEFAULT 1, sort INT NOT NULL DEFAULT 0)$end",
         "CREATE TABLE IF NOT EXISTS inquiries (
             id $id, type VARCHAR(20) NOT NULL DEFAULT 'contact', name VARCHAR(120) NOT NULL, email VARCHAR(190), phone VARCHAR(40),
-            event_date VARCHAR(40), guests VARCHAR(20), message $txt, status VARCHAR(20) NOT NULL DEFAULT 'new', created_at DATETIME)$end",
+            event_date VARCHAR(40), event_time VARCHAR(20), duration VARCHAR(40), guests VARCHAR(20), venue $txt, service_style VARCHAR(40), message $txt, status VARCHAR(20) NOT NULL DEFAULT 'new', created_at DATETIME)$end",
         "CREATE TABLE IF NOT EXISTS quotes (
             id $id, quote_no VARCHAR(30) NOT NULL UNIQUE, user_id $fk, customer_name VARCHAR(120) NOT NULL, phone VARCHAR(40) NOT NULL,
             email VARCHAR(190), fulfillment VARCHAR(20) NOT NULL DEFAULT 'pickup', zone_name VARCHAR(120), address $txt, wanted_for VARCHAR(60),
@@ -97,8 +97,10 @@ function default_settings(): array
         'instagram'        => 'https://www.instagram.com/wazobiadelikitchen',
         'tiktok'           => 'https://tiktok.com/@wazobiadelikitchen',
         'ordering_mode'    => 'quote',
+        'show_prices'      => '1',
+        'allergy_notice'   => 'Our food may contain or come into contact with peanuts, tree nuts, sesame, soy, eggs, wheat, dairy, fish or shellfish. Please tell us about any allergies or dietary needs before you order.',
         'quote_intro'      => "Add the dishes you'd like, then send us your list. We'll reply on WhatsApp with a price and confirm your order.",
-        'db_version'       => '3',
+        'db_version'       => '5',
         'youtube'          => '',
         'ordering_open'    => '1',
         'closed_message'   => 'We are not taking online orders right now. Please call or WhatsApp us.',
@@ -134,7 +136,10 @@ function default_settings(): array
         'about_sign'       => 'The Wazobia family',
         'values'           => "Authenticity|Real recipes, real ingredients, no shortcuts.\nQuality|Fresh produce and proteins, cooked in small batches.\nCulture|Every dish carries a story from home.\nWarmth|We cook like we're feeding family, because you are.",
 
-        'order_steps'      => "Pick your favourites|Browse the menu and add dishes to your basket. Choose your protein and swallow.\nRequest a quote|Send your list to us on WhatsApp in one tap. Tell us if it's for delivery or pickup.\nConfirm and pay your way|We reply with your price. Pay by transfer, on delivery, or when you pick up.",
+        'order_steps'      => "Pick your dishes|Tap a size on any dish (2 L, 12\" or 24\" tray, or pieces), then tap Add.\nOpen your basket|Check your list and the estimated total. Change quantities if you need to.\nSend your request|Tap Request a quote, add your details, spice level and pickup or delivery, tick the allergy notice and send it on WhatsApp.\nWe confirm, you enjoy|We reply with your final total and payment details, then cook it fresh for you.",
+        'notice_time'      => '',
+        'pickup_days'      => '',
+        'shipping_cost'    => '',
 
         'catering_eyebrow' => 'Catering & events',
         'catering_title'   => 'Let us feed your celebration',
@@ -197,6 +202,9 @@ function seed_content(): void
             'is_featured' => $feat, 'is_available' => 1, 'sort' => $i, 'created_at' => $now,
         ]);
     }
+
+    require_once __DIR__ . '/menu_data.php';
+    wdk_apply_menu();
 
     insert('payment_methods', ['type' => 'transfer', 'label' => 'Zelle', 'details' => "Name: Wazobia Deli Kitchen\nZelle: (757) 828-8386", 'instructions' => 'Use your order number as the memo, then tap "I have paid" so we can confirm it.', 'active' => 1, 'sort' => 0]);
     insert('payment_methods', ['type' => 'transfer', 'label' => 'Bank transfer', 'details' => "Bank: (your bank)\nAccount name: Wazobia Deli Kitchen\nAccount no: 0000000000\nRouting no: 000000000", 'instructions' => 'Add your order number as the reference.', 'active' => 1, 'sort' => 1]);

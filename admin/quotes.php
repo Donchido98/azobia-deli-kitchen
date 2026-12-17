@@ -69,7 +69,7 @@ if ($id) {
         <h3>Track this request</h3>
         <div class="stack-form" style="margin:0">
           <label>Status<select name="status"><?php foreach (quote_statuses() as $k => $l): ?><option value="<?= e($k) ?>" <?= $qt['status'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
-          <label>Price you quoted <small>(for your records, never shown to customers)</small><span class="money-in"><i><?= e(setting('currency_symbol', '$')) ?></i><input type="number" step="0.01" min="0" name="quoted_amount" value="<?= $qt['quoted_amount'] !== null ? e(number_format((float)$qt['quoted_amount'], 2, '.', '')) : '' ?>"></span></label>
+          <label>Price you quoted <small>(starts as the menu estimate; for your records)</small><span class="money-in"><i><?= e(setting('currency_symbol', '$')) ?></i><input type="number" step="0.01" min="0" name="quoted_amount" value="<?= $qt['quoted_amount'] !== null ? e(number_format((float)$qt['quoted_amount'], 2, '.', '')) : '' ?>"></span></label>
           <label>Private note<textarea name="admin_note" rows="4"><?= e($qt['admin_note']) ?></textarea></label>
           <button class="btn btn-green">Save</button>
         </div>

@@ -12,13 +12,20 @@ $packs = rows('SELECT * FROM catering_packages WHERE active = 1 ORDER BY sort, i
 $gal   = rows('SELECT * FROM gallery ORDER BY sort, id LIMIT 12');
 $user  = current_user();
 $quote = quote_mode();
-$showPrices = !$quote;
+$showPrices = show_prices();          // dish and size prices
+$showFees   = !$quote;                // delivery fees are confirmed in the quote
+$catNames = array_column($cats, 'name', 'id');
 
-$menuJson = array_map(fn($i) => [
-    'id' => (int)$i['id'], 'cat' => (int)$i['category_id'], 'name' => $i['name'], 'desc' => $i['description'],
-    'price' => $showPrices ? (float)$i['price'] : 0, 'img' => img($i['image']), 'opts' => $showPrices ? parse_options($i['options']) : array_map(fn($g) => ['choices' => array_map(fn($c) => ['label' => $c['label'], 'price' => 0], $g['choices'])] + $g, parse_options($i['options'])),
-    'tags' => $i['tags'], 'spice' => (int)$i['spice'],
-], $items);
+$menuJson = array_map(function ($i) use ($showPrices, $catNames) {
+    $groups = item_groups($i);
+    if (!$showPrices) $groups = array_map(fn($g) => ['choices' => array_map(fn($c) => ['label' => $c['label'], 'price' => 0], $g['choices'])] + $g, $groups);
+    return [
+        'id' => (int)$i['id'], 'cat' => (int)$i['category_id'], 'name' => $i['name'], 'desc' => $i['description'],
+        'price' => $showPrices ? (float)$i['price'] : 0, 'img' => trim((string)$i['image']) !== '' ? img($i['image']) : '',
+        'catName' => $catNames[$i['category_id']] ?? '', 'opts' => $groups,
+        'tags' => $i['tags'], 'spice' => (int)$i['spice'],
+    ];
+}, $items);
 
 $lines = fn(string $key) => array_values(array_filter(array_map(function ($l) {
     $p = array_map('trim', explode('|', $l, 2)); return $p[0] === '' ? null : ['t' => $p[0], 'd' => $p[1] ?? ''];
@@ -83,7 +90,7 @@ page_head('', 'home');
       <?php foreach (array_slice($featured, 0, 2) as $k => $f): ?>
         <button class="float-card fc-<?= $k ?>" data-depth="<?= $k ? '0.12' : '0.08' ?>" data-add-item="<?= (int)$f['id'] ?>">
           <img src="<?= e(img($f['image'])) ?>" alt="">
-          <span><strong><?= e($f['name']) ?></strong><em><?= $showPrices ? money($f['price']) : 'Add to basket' ?></em></span>
+          <span><strong><?= e($f['name']) ?></strong><em><?= $showPrices ? (parse_sizes($f['sizes'] ?? '') ? 'from ' : '') . money(item_from_price($f)) : 'Add to basket' ?></em></span>
           <i class="plus"><?= icon('plus', 16) ?></i>
         </button>
       <?php endforeach; ?>
@@ -146,23 +153,30 @@ page_head('', 'home');
     </div>
     <div class="menu-grid" data-menu-grid>
       <?php foreach ($items as $it): ?>
-        <article class="dish reveal" data-dish data-cat="<?= (int)$it['category_id'] ?>" data-name="<?= e(strtolower($it['name'] . ' ' . $it['description'] . ' ' . $it['tags'])) ?>">
+        <?php $sizes = parse_sizes($it['sizes'] ?? ''); $catName = $catNames[$it['category_id']] ?? ''; ?>
+        <article class="dish reveal" data-dish="<?= (int)$it['id'] ?>" data-cat="<?= (int)$it['category_id'] ?>" data-name="<?= e(strtolower($it['name'] . ' ' . $it['description'] . ' ' . $it['tags'] . ' ' . $catName)) ?>">
           <button class="dish-img" data-add-item="<?= (int)$it['id'] ?>" aria-label="View <?= e($it['name']) ?>">
-            <img src="<?= e(img($it['image'])) ?>" alt="<?= e($it['name']) ?>" loading="lazy">
+            <?= dish_visual($it, $catName) ?>
             <?php if ($it['tags']): ?><span class="tag"><?= e(explode(',', $it['tags'])[0]) ?></span><?php endif; ?>
           </button>
           <div class="dish-body">
-            <div class="dish-top"><h3><?= e($it['name']) ?></h3><?php if ($showPrices): ?><span class="price"><?= money($it['price']) ?></span><?php endif; ?></div>
-            <p><?= e($it['description']) ?></p>
+            <div class="dish-top"><h3><?= e($it['name']) ?></h3><?php if ($showPrices): ?><span class="price" data-card-price><?= ($sizes ? $sizes[0]['price'] : (float)$it['price']) > 0 ? money($sizes ? $sizes[0]['price'] : $it['price']) : 'Ask us' ?></span><?php endif; ?></div>
+            <?php if (trim((string)$it['description']) !== ''): ?><p><?= e($it['description']) ?></p><?php else: ?><span class="dish-gap"></span><?php endif; ?>
+            <?php if ($sizes): ?>
+              <div class="sizes" role="radiogroup" aria-label="Size for <?= e($it['name']) ?>">
+                <?php foreach ($sizes as $k => $z): ?><button type="button" class="size<?= $k ? '' : ' on' ?>" role="radio" aria-checked="<?= $k ? 'false' : 'true' ?>" data-size="<?= e($z['label']) ?>" data-price="<?= $showPrices ? $z['price'] : 0 ?>"><b><?= e($z['label']) ?></b><?php if ($showPrices): ?><small><?= money($z['price']) ?></small><?php endif; ?></button><?php endforeach; ?>
+              </div>
+            <?php endif; ?>
             <div class="dish-foot">
               <span class="spice" title="Spice level <?= (int)$it['spice'] ?> of 3"><?php for ($s = 1; $s <= 3; $s++) echo '<i class="' . ($s <= $it['spice'] ? 'on' : '') . '">' . icon('chili', 14) . '</i>'; ?></span>
-              <button class="btn btn-green btn-sm" data-add-item="<?= (int)$it['id'] ?>"><?= icon('plus', 16) ?> Add</button>
+              <button class="btn btn-green btn-sm" data-quick-add="<?= (int)$it['id'] ?>"><?= icon('plus', 16) ?> Add</button>
             </div>
           </div>
         </article>
       <?php endforeach; ?>
     </div>
     <p class="empty-state" data-menu-empty hidden>No dishes match that search. Try "rice" or "soup".</p>
+    <?php if (setting('allergy_notice')): ?><p class="allergy-line"><?= icon('info', 16) ?><span><strong>Food allergy notice.</strong> <?= e(setting('allergy_notice')) ?></span></p><?php endif; ?>
   </div>
 </section>
 
@@ -173,11 +187,14 @@ page_head('', 'home');
       <span class="eyebrow"><span class="dot"></span>How ordering works</span>
       <h2 class="h2">Simple ordering. Pay your way.</h2>
     </div>
+    <?php $facts = array_filter(['clock' => ['Order notice', setting('notice_time')], 'store' => ['Pickup days', setting('pickup_days')], 'truck' => ['Shipping', setting('shipping_cost')]], fn($f) => trim($f[1]) !== ''); ?>
+    <?php if ($facts): ?><div class="how-facts reveal"><?php foreach ($facts as $ic => [$t, $v]): ?><div class="how-fact"><?= icon($ic, 22) ?><span><small><?= e($t) ?></small><b><?= e($v) ?></b></span></div><?php endforeach; ?></div><?php endif; ?>
     <div class="steps">
       <?php foreach ($steps as $i => $s): ?>
         <div class="step reveal" style="--d:<?= $i ?>"><span class="step-n"><?= $i + 1 ?></span><h3><?= e($s['t']) ?></h3><p><?= e($s['d']) ?></p></div>
       <?php endforeach; ?>
     </div>
+    <div class="how-tour reveal"><button type="button" class="btn btn-gold btn-lg" data-tour-start><?= icon('play', 18) ?> Show me how to order</button><span>A 30-second guided walkthrough on this page.</span></div>
     <div class="pay-cards">
       <div class="pay-card reveal"><?= icon('bank', 28) ?><div><h4>Bank or Zelle transfer</h4><p>Send to our account using your order number, then tap “I have paid”. We confirm it fast.</p></div></div>
       <div class="pay-card reveal"><?= icon('truck', 28) ?><div><h4>Pay on delivery</h4><p>Pay the rider when your food arrives at your door.</p></div></div>
@@ -241,9 +258,23 @@ page_head('', 'home');
         <label>Your name<input name="name" required autocomplete="name"></label>
         <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
         <label>Email<input name="email" type="email" autocomplete="email"></label>
-        <label>Event date<input name="event_date" type="date"></label>
-        <label>Number of guests<input name="guests" type="number" min="1" inputmode="numeric"></label>
-        <label class="full">Tell us about your event<textarea name="message" rows="3" placeholder="Type of event, dishes you'd love, location…" data-inquiry-msg></textarea></label>
+        <label>Event date<input name="event_date" type="date" min="<?= date('Y-m-d') ?>"></label>
+        <label>Start time<input name="event_time" type="time"></label>
+        <label>Number of guests<input name="guests" type="number" min="1" inputmode="numeric" placeholder="e.g. 80"></label>
+        <label>Event duration<select name="duration">
+          <option value="">Choose…</option>
+          <?php foreach (catering_durations() as $dur): ?><option><?= e($dur) ?></option><?php endforeach; ?>
+        </select></label>
+        <label class="full">Event venue address<input name="venue" autocomplete="street-address" placeholder="Venue name, street, city"></label>
+        <fieldset class="full svc">
+          <legend>Service style</legend>
+          <div class="svc-opts">
+            <?php foreach (catering_styles() as $k => [$t, $d, $ic]): ?>
+              <label class="seg-opt"><input type="radio" name="service_style" value="<?= e($k) ?>"<?= $k === 'buffet' ? ' checked' : '' ?>><span><?= icon($ic, 22) ?><b><?= e($t) ?></b><small><?= e($d) ?></small></span></label>
+            <?php endforeach; ?>
+          </div>
+        </fieldset>
+        <label class="full">Tell us about your event<textarea name="message" rows="3" placeholder="Type of event, dishes you'd love, anything we should know…" data-inquiry-msg></textarea></label>
         <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="full form-end"><button class="btn btn-gold">Send request</button><span class="form-msg" data-form-msg role="status"></span></div>
       </div>
@@ -300,7 +331,7 @@ page_head('', 'home');
       <?php if ($zones): ?>
         <div class="zone-list">
           <?php foreach ($zones as $z): ?>
-            <div class="zone"><div><strong><?= e($z['name']) ?></strong><span><?= e($z['areas']) ?></span></div><div class="zone-meta"><?php if ($showPrices): ?><b><?= (float)$z['fee'] > 0 ? money($z['fee']) : 'Free' ?></b><?php endif; ?><span><?= e($z['eta']) ?><?= $showPrices && (float)$z['min_order'] > 0 ? ' · min ' . money($z['min_order']) : '' ?></span></div></div>
+            <div class="zone"><div><strong><?= e($z['name']) ?></strong><span><?= e($z['areas']) ?></span></div><div class="zone-meta"><?php if ($showFees): ?><b><?= (float)$z['fee'] > 0 ? money($z['fee']) : 'Free' ?></b><?php endif; ?><span><?= e($z['eta']) ?><?= $showFees && (float)$z['min_order'] > 0 ? ' · min ' . money($z['min_order']) : '' ?></span></div></div>
           <?php endforeach; ?>
         </div>
       <?php else: ?><p class="muted">Pickup only at the moment.</p><?php endif; ?>
@@ -328,7 +359,7 @@ page_head('', 'home');
   <div class="modal-bg" data-close></div>
   <div class="modal-card item-card">
     <button class="modal-x" data-close aria-label="Close"><?= icon('x') ?></button>
-    <div class="im-img"><img data-im-img alt=""></div>
+    <div class="im-img" data-im-visual><img data-im-img alt=""></div>
     <div class="im-body">
       <h3 id="im-title" data-im-name></h3>
       <p class="muted" data-im-desc></p>
@@ -350,7 +381,9 @@ page_head('', 'home');
     <div class="drawer-items" data-cart-items></div>
     <footer class="drawer-foot">
       <?php if ($quote): ?>
-        <p class="tiny muted">No payment now. Send us your list and we'll reply on WhatsApp with your price.</p>
+        <?php if ($showPrices): ?><div class="row-between"><span>Estimated total</span><strong data-cart-subtotal>$0.00</strong></div>
+        <p class="tiny muted">No payment now. Send us your list on WhatsApp and we'll confirm the total, including any delivery or shipping.</p>
+        <?php else: ?><p class="tiny muted">No payment now. Send us your list and we'll reply on WhatsApp with your price.</p><?php endif; ?>
         <button class="btn btn-wa btn-lg btn-block" data-quote><?= icon('whatsapp', 20) ?> Request a quote</button>
       <?php else: ?>
         <div class="row-between"><span>Subtotal</span><strong data-cart-subtotal>$0.00</strong></div>
@@ -389,9 +422,17 @@ page_head('', 'home');
         <label>Date needed <small>(optional)</small><input name="sched_date" type="date" min="<?= date('Y-m-d') ?>"></label>
         <label>Time <small>(optional)</small><input name="sched_time" type="time"></label>
         <label>Number of people <small>(optional)</small><input name="guests" type="number" min="1" inputmode="numeric"></label>
-        <label class="full">Anything else?<textarea name="notes" rows="2" placeholder="Allergies, spice level, event details…"></textarea></label>
+        <fieldset class="full spice-pick">
+          <legend>Spice level <small>1 is mild, 5 is very hot</small></legend>
+          <div class="spice-opts"><?php for ($sp = 1; $sp <= 5; $sp++): ?><label><input type="radio" name="spice_level" value="<?= $sp ?>"<?= $sp === 3 ? ' checked' : '' ?>><span><b><?= $sp ?></b><i><?= str_repeat(icon('chili', 12), $sp) ?></i></span></label><?php endfor; ?></div>
+        </fieldset>
+        <label class="full">Anything else?<textarea name="notes" rows="2" placeholder="Allergies, event details, delivery instructions…"></textarea></label>
       </div>
       <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<?php if (setting('allergy_notice')): ?>
+      <div class="allergy-box"><?= icon('info', 18) ?><div><strong>Food allergy notice</strong><p><?= e(setting('allergy_notice')) ?></p>
+        <label class="check"><input type="checkbox" name="allergy_ok" value="1" required data-allergy> I have read this and told you about any allergies in my notes.</label></div></div>
+      <?php endif; ?>
       <p class="form-msg error" data-qt-msg role="alert"></p>
       <button type="submit" class="btn btn-wa btn-lg btn-block" data-qt-submit><?= icon('whatsapp', 20) ?> Send request on WhatsApp</button>
     </form>
@@ -429,7 +470,7 @@ page_head('', 'home');
         <div data-when="delivery" class="form-grid">
           <label class="full">Delivery area
             <select name="zone_id">
-              <?php foreach ($zones as $z): ?><option value="<?= (int)$z['id'] ?>" data-fee="<?= (float)$z['fee'] ?>" data-min="<?= (float)$z['min_order'] ?>"><?= e($z['name']) ?><?= $showPrices ? ' · ' . ((float)$z['fee'] > 0 ? money($z['fee']) : 'Free') : '' ?> · <?= e($z['eta']) ?></option><?php endforeach; ?>
+              <?php foreach ($zones as $z): ?><option value="<?= (int)$z['id'] ?>" data-fee="<?= (float)$z['fee'] ?>" data-min="<?= (float)$z['min_order'] ?>"><?= e($z['name']) ?><?= $showFees ? ' · ' . ((float)$z['fee'] > 0 ? money($z['fee']) : 'Free') : '' ?> · <?= e($z['eta']) ?></option><?php endforeach; ?>
             </select>
           </label>
           <label class="full">Delivery address<textarea name="address" rows="2" autocomplete="street-address" placeholder="Street, apartment, city, ZIP"><?= e($user['address'] ?? '') ?></textarea></label>
@@ -461,6 +502,11 @@ page_head('', 'home');
         <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       </fieldset>
 
+      <div data-co-allergy hidden><?php if (setting('allergy_notice')): ?>
+      <div class="allergy-box"><?= icon('info', 18) ?><div><strong>Food allergy notice</strong><p><?= e(setting('allergy_notice')) ?></p>
+        <label class="check"><input type="checkbox" name="allergy_ok" value="1" data-allergy> I have read this and told you about any allergies in my notes.</label></div></div>
+      <?php endif; ?>
+      </div>
       <p class="form-msg error" data-co-msg role="alert"></p>
       <div class="co-nav">
         <button type="button" class="btn btn-ghost" data-co-back hidden>Back</button>
@@ -483,9 +529,11 @@ window.WDK = <?= json_encode([
     'trackUrl' => url('track.php'),
     'accountUrl' => url('account/'),
     'brandIcon' => url('assets/img/brand/icon-layers.svg'),
+    'emblem' => url('assets/img/brand/emblem-cream.svg'),
     'loggedIn' => (bool)$user,
     'open' => setting('ordering_open', '1') === '1',
     'quote' => $quote,
+    'prices' => $showPrices,
 ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
 <script src="<?= e(asset('js/site.js')) ?>" defer></script>

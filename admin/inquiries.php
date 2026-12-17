@@ -27,7 +27,11 @@ admin_head('Catering & messages', 'inquiries.php');
       <?php if ($q['phone']): ?><dt>Phone</dt><dd><a href="<?= e(phone_href($q['phone'])) ?>"><?= e($q['phone']) ?></a></dd><?php endif; ?>
       <?php if ($q['email']): ?><dt>Email</dt><dd><a href="mailto:<?= e($q['email']) ?>?subject=<?= rawurlencode('Your catering request · ' . setting('site_name')) ?>"><?= e($q['email']) ?></a></dd><?php endif; ?>
       <?php if ($q['event_date']): ?><dt>Event date</dt><dd><?= e($q['event_date']) ?></dd><?php endif; ?>
+      <?php if (!empty($q['event_time'])): ?><dt>Start time</dt><dd><?= e(date('g:i A', strtotime($q['event_time']))) ?></dd><?php endif; ?>
+      <?php if (!empty($q['duration'])): ?><dt>Duration</dt><dd><?= e($q['duration']) ?></dd><?php endif; ?>
       <?php if ($q['guests']): ?><dt>Guests</dt><dd><?= e($q['guests']) ?></dd><?php endif; ?>
+      <?php if (!empty($q['service_style'])): ?><dt>Service</dt><dd><?= e($q['service_style']) ?></dd><?php endif; ?>
+      <?php if (!empty($q['venue'])): ?><dt>Venue</dt><dd><?= nl2br(e($q['venue'])) ?></dd><?php endif; ?>
     </dl>
     <?php if ($q['message']): ?><p class="msg"><?= nl2br(e($q['message'])) ?></p><?php endif; ?>
     <form method="post" class="inline right" data-confirm="Delete this request?"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$q['id'] ?>"><button class="btn btn-ghost btn-sm danger">Delete</button></form>

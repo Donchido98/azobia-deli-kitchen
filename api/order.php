@@ -17,6 +17,8 @@ $name = mb_substr(input('name'), 0, 120);
 $phone = mb_substr(input('phone'), 0, 40);
 $email = mb_substr($user['email'] ?? input('email'), 0, 190);
 $fulfillment = input('fulfillment') === 'delivery' ? 'delivery' : 'pickup';
+$spiceLevel = max(0, min(5, (int)input('spice_level')));
+if (setting('allergy_notice') && input('allergy_ok') !== '1') json_out(['ok' => false, 'error' => 'Please read the allergy notice and tick the box.']);
 $address = mb_substr(input('address'), 0, 500);
 $notes = mb_substr(input('notes'), 0, 1000);
 $sched = trim(input('sched_date') . ' ' . input('sched_time'));
@@ -32,7 +34,7 @@ foreach (array_slice($cart, 0, 60) as $c) {
     $item = row('SELECT * FROM menu_items WHERE id = ? AND is_available = 1', [(int)($c['id'] ?? 0)]);
     if (!$item) json_out(['ok' => false, 'error' => 'One of the dishes in your basket is no longer available. Please remove it and try again.']);
     $qty = max(1, min(50, (int)($c['qty'] ?? 1)));
-    $groups = parse_options($item['options']);
+    $groups = item_groups($item);
     $chosen = is_array($c['opts'] ?? null) ? $c['opts'] : [];
     $unit = (float)$item['price']; $picked = [];
     foreach ($groups as $g) {
@@ -41,7 +43,7 @@ foreach (array_slice($cart, 0, 60) as $c) {
         foreach ($hit as $o) foreach ($g['choices'] as $ch) if ($ch['label'] === ($o['label'] ?? null)) $valid[] = $ch;
         if ($g['required'] && !$valid) json_out(['ok' => false, 'error' => "Please choose a {$g['name']} for {$item['name']}."]);
         if ($g['required']) $valid = array_slice($valid, 0, 1);
-        foreach ($valid as $v) { $unit += $v['price']; $picked[] = $g['name'] . ': ' . $v['label']; }
+        foreach ($valid as $v) { if ($g['size']) $unit = $v['price']; else $unit += $v['price']; $picked[] = $g['name'] . ': ' . $v['label']; }
     }
     $note = mb_substr(trim((string)($c['note'] ?? '')), 0, 200);
     if ($note !== '') $picked[] = 'Note: ' . $note;
@@ -96,7 +98,7 @@ try {
         'order_no' => $orderNo, 'token' => $token, 'user_id' => $user['id'] ?? null,
         'customer_name' => $name, 'phone' => $phone, 'email' => $email,
         'fulfillment' => $fulfillment, 'zone_id' => $zone['id'] ?? null, 'zone_name' => $zone['name'] ?? null,
-        'address' => $fulfillment === 'delivery' ? $address : null, 'notes' => $notes, 'scheduled_for' => $sched ?: null,
+        'address' => $fulfillment === 'delivery' ? $address : null, 'notes' => trim(($spiceLevel ? "Spice level: $spiceLevel of 5\n" : '') . $notes), 'scheduled_for' => $sched ?: null,
         'subtotal' => round($subtotal, 2), 'delivery_fee' => $fee, 'total' => $total,
         'payment_method_id' => $pm['id'], 'payment_type' => $pm['type'], 'payment_label' => $pm['label'], 'payment_details' => $pm['details'],
         'payment_status' => 'unpaid', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),

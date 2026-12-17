@@ -30,10 +30,11 @@ admin_head('Dishes', 'menu.php');
 <div class="dish-admin-grid">
   <?php foreach ($items as $it): ?>
     <article class="dish-admin <?= $it['is_available'] ? '' : 'off' ?>">
-      <a href="menu_edit.php?id=<?= (int)$it['id'] ?>" class="da-img"><img src="<?= e(img($it['image'])) ?>" alt="" loading="lazy"><?php if ($it['is_featured']): ?><span class="tag">Featured</span><?php endif; ?></a>
+      <a href="menu_edit.php?id=<?= (int)$it['id'] ?>" class="da-img"><?= dish_visual($it, (string)$it['cat_name']) ?><?php if ($it['is_featured']): ?><span class="tag">Featured</span><?php endif; ?></a>
       <div class="da-body">
         <small class="muted"><?= e($it['cat_name']) ?></small>
-        <div class="dish-top"><strong><?= e($it['name']) ?></strong><span class="price"><?= money($it['price']) ?></span></div>
+        <div class="dish-top"><strong><?= e($it['name']) ?></strong><span class="price"><?= ($sz = parse_sizes($it['sizes'] ?? '')) ? 'from ' . money(item_from_price($it)) : money($it['price']) ?></span></div>
+        <?php if ($sz): ?><p class="da-sizes"><?php foreach ($sz as $z): ?><span><?= e($z['label']) ?> · <?= money($z['price']) ?></span><?php endforeach; ?></p><?php endif; ?>
         <div class="da-actions">
           <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?= (int)$it['id'] ?>">
             <button class="switch <?= $it['is_available'] ? 'on' : '' ?>" title="Available to order"><i></i><span><?= $it['is_available'] ? 'Available' : 'Sold out' ?></span></button></form>
