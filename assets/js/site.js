@@ -94,6 +94,13 @@
     cat = b.dataset.cat; filter();
   }));
   $('[data-menu-search]')?.addEventListener('input', e => { term = e.target.value.trim().toLowerCase(); filter(); });
+  // Fade the right edge of the category row only while more chips are hidden there.
+  const chipRow = $('.menu-tools .chips');
+  if (chipRow) {
+    const edge = () => chipRow.classList.toggle('at-end', chipRow.scrollLeft + chipRow.clientWidth >= chipRow.scrollWidth - 4);
+    chipRow.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); edge();
+    chipRow.addEventListener('click', e => { const c = e.target.closest('.chip'); c && c.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); });
+  }
 
   /* ---------- Cart (localStorage) ---------- */
   const KEY = 'wdk_cart_v1';

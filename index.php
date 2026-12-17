@@ -166,6 +166,8 @@ page_head('', 'home');
               <div class="sizes" role="radiogroup" aria-label="Size for <?= e($it['name']) ?>">
                 <?php foreach ($sizes as $k => $z): ?><button type="button" class="size<?= $k ? '' : ' on' ?>" role="radio" aria-checked="<?= $k ? 'false' : 'true' ?>" data-size="<?= e($z['label']) ?>" data-price="<?= $showPrices ? $z['price'] : 0 ?>"><b><?= e($z['label']) ?></b><?php if ($showPrices): ?><small><?= money($z['price']) ?></small><?php endif; ?></button><?php endforeach; ?>
               </div>
+            <?php else: ?>
+              <div class="sizes single" aria-hidden="true"><span class="size on"><b>Per order</b><?php if ($showPrices): ?><small><?= (float)$it['price'] > 0 ? money($it['price']) : 'Ask us' ?></small><?php endif; ?></span></div>
             <?php endif; ?>
             <div class="dish-foot">
               <span class="spice" title="Spice level <?= (int)$it['spice'] ?> of 3"><?php for ($s = 1; $s <= 3; $s++) echo '<i class="' . ($s <= $it['spice'] ? 'on' : '') . '">' . icon('chili', 14) . '</i>'; ?></span>
