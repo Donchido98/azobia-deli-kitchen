@@ -607,3 +607,6 @@ textarea { resize: vertical; }
 .ci-initial { width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center; background: var(--cream); color: var(--green); font-family: var(--f-display); font-weight: 800; font-size: 1.6rem; border: 1px solid var(--line); }
 .dish.no-img { align-self: start; }
 .dish.no-img p { min-height: calc(2 * 1.45em); -webkit-line-clamp: 2; }
+.menu-grid + .menu-grid { margin-top: 20px; }
+.menu-grid:not(:has(> [data-dish]:not([hidden]))) { display: none; }
+.menu-grid-text .dish.no-img { align-self: stretch; }

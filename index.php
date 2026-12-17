@@ -158,8 +158,11 @@ page_head('', 'home');
       </div>
       <label class="search"><?= icon('search', 18) ?><input type="search" placeholder="Search jollof, egusi, suya…" data-menu-search aria-label="Search the menu"></label>
     </div>
-    <div class="menu-grid" data-menu-grid>
-      <?php foreach ($items as $it): ?>
+    <?php // Dishes with photos first, then dishes without photos in their own grid, so every row lines up.
+      $groups = [array_values(array_filter($items, fn($i) => !$noPhoto($i))), array_values(array_filter($items, $noPhoto))]; ?>
+    <?php foreach ($groups as $gi => $group): if (!$group) continue; ?>
+    <div class="menu-grid<?= $gi ? ' menu-grid-text' : '' ?>" data-menu-grid>
+      <?php foreach ($group as $it): ?>
         <?php $sizes = parse_sizes($it['sizes'] ?? ''); $catName = $catNames[$it['category_id']] ?? ''; ?>
         <article class="dish reveal<?= trim((string)$it['image']) === '' ? ' no-img' : '' ?>" data-dish="<?= (int)$it['id'] ?>" data-cat="<?= (int)$it['category_id'] ?>" data-name="<?= e(strtolower($it['name'] . ' ' . $it['description'] . ' ' . $it['tags'] . ' ' . $catName)) ?>">
           <?php $hasImg = trim((string)$it['image']) !== ''; ?>
@@ -188,6 +191,7 @@ page_head('', 'home');
         </article>
       <?php endforeach; ?>
     </div>
+    <?php endforeach; ?>
     <p class="empty-state" data-menu-empty hidden>No dishes match that search. Try "rice" or "soup".</p>
     <?php if (setting('allergy_notice')): ?><p class="allergy-line"><?= icon('info', 16) ?><span><strong>Food allergy notice.</strong> <?= e(setting('allergy_notice')) ?></span></p><?php endif; ?>
   </div>
