@@ -610,3 +610,13 @@ textarea { resize: vertical; }
 .menu-grid + .menu-grid { margin-top: 20px; }
 .menu-grid:not(:has(> [data-dish]:not([hidden]))) { display: none; }
 .menu-grid-text .dish.no-img { align-self: stretch; }
+
+/* ---------- Menu grouped by category (Dec 18) ---------- */
+.menu-cat { scroll-margin-top: calc(var(--nav-h) + 96px); }
+.menu-cat + .menu-cat { margin-top: 48px; }
+.menu-cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 2px solid var(--line); position: relative; }
+.menu-cat-head::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 64px; height: 2px; background: var(--gold); }
+.menu-cat-head h3 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(1.45rem, 2.5vw, 1.95rem); color: var(--green); line-height: 1.1; }
+.menu-cat-count { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--orange-deep); }
+.menu-cat-head p { flex-basis: 100%; margin: 2px 0 0; color: var(--muted); font-size: 14.5px; }
+.chip.current { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); color: var(--green); }

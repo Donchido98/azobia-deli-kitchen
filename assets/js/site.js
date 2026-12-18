@@ -88,10 +88,30 @@
       d.hidden = !ok; if (ok) { shown++; d.classList.add('in'); }
     });
     if (empty) empty.hidden = shown > 0;
+    // Hide a category block when none of its dishes match, and keep its dish count honest.
+    $$('[data-cat-block]').forEach(b => {
+      const n = $$('[data-dish]:not([hidden])', b).length; b.hidden = !n;
+      const c = b.querySelector('.menu-cat-count'); if (c) c.textContent = n + (n === 1 ? ' dish' : ' dishes');
+    });
   };
+  // While scrolling the full menu, outline the chip of the category on screen.
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      if (cat !== 'all') return;
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        $$('.chip.current').forEach(x => x.classList.remove('current'));
+        const ch = $(`.chip[data-cat="${en.target.dataset.catBlock}"]`);
+        if (ch) { ch.classList.add('current'); const row = ch.parentElement; row.scrollTo({ left: ch.offsetLeft - row.clientWidth / 2 + ch.clientWidth / 2, behavior: 'smooth' }); }
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    $$('[data-cat-block]').forEach(b => io.observe(b));
+  }
   $$('.chip[data-cat]').forEach(b => b.addEventListener('click', () => {
     $$('.chip[data-cat]').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b); });
-    cat = b.dataset.cat; filter();
+    cat = b.dataset.cat; $$('.chip.current').forEach(x => x.classList.remove('current')); filter();
+    // If the reader has scrolled into the menu, bring the first matching section up under the bar.
+    const first = $('#menu .menu-cat:not([hidden])'); if (first && first.getBoundingClientRect().top < 0) first.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }));
   $('[data-menu-search]')?.addEventListener('input', e => { term = e.target.value.trim().toLowerCase(); filter(); });
   // Fade the right edge of the category row only while more chips are hidden there.

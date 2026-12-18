@@ -158,8 +158,22 @@ page_head('', 'home');
       </div>
       <label class="search"><?= icon('search', 18) ?><input type="search" placeholder="Search jollof, egusi, suya…" data-menu-search aria-label="Search the menu"></label>
     </div>
-    <?php // Dishes with photos first, then dishes without photos in their own grid, so every row lines up.
-      $groups = [array_values(array_filter($items, fn($i) => !$noPhoto($i))), array_values(array_filter($items, $noPhoto))]; ?>
+    <?php
+      // One block per category (Rice, then Soups, ...). Inside each block, dishes with photos come first,
+      // then dishes without photos in their own grid, so every row lines up.
+      $blocks = [];
+      foreach ($cats as $c) $blocks[(int)$c['id']] = ['name' => $c['name'], 'desc' => $c['description'] ?? '', 'items' => []];
+      $blocks[0] = ['name' => 'More dishes', 'desc' => '', 'items' => []];
+      foreach ($items as $it) $blocks[isset($blocks[(int)$it['category_id']]) ? (int)$it['category_id'] : 0]['items'][] = $it;
+    ?>
+    <?php foreach ($blocks as $bid => $blk): if (!$blk['items']) continue; ?>
+    <section class="menu-cat" data-cat-block="<?= $bid ?>" id="menu-<?= e(slugify($blk['name'])) ?>" aria-labelledby="mc-<?= $bid ?>">
+      <header class="menu-cat-head">
+        <h3 id="mc-<?= $bid ?>"><?= e($blk['name']) ?></h3>
+        <span class="menu-cat-count"><?= count($blk['items']) ?> <?= count($blk['items']) === 1 ? 'dish' : 'dishes' ?></span>
+        <?php if (trim((string)$blk['desc']) !== ''): ?><p><?= e($blk['desc']) ?></p><?php endif; ?>
+      </header>
+    <?php $groups = [array_values(array_filter($blk['items'], fn($i) => !$noPhoto($i))), array_values(array_filter($blk['items'], $noPhoto))]; ?>
     <?php foreach ($groups as $gi => $group): if (!$group) continue; ?>
     <div class="menu-grid<?= $gi ? ' menu-grid-text' : '' ?>" data-menu-grid>
       <?php foreach ($group as $it): ?>
@@ -191,6 +205,8 @@ page_head('', 'home');
         </article>
       <?php endforeach; ?>
     </div>
+    <?php endforeach; ?>
+    </section>
     <?php endforeach; ?>
     <p class="empty-state" data-menu-empty hidden>No dishes match that search. Try "rice" or "soup".</p>
     <?php if (setting('allergy_notice')): ?><p class="allergy-line"><?= icon('info', 16) ?><span><strong>Food allergy notice.</strong> <?= e(setting('allergy_notice')) ?></span></p><?php endif; ?>
