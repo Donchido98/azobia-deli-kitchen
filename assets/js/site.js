@@ -215,15 +215,18 @@
     $('[data-im-qty]').textContent = 1; $('[data-im-note]').value = '';
     $('[data-im-opts]').innerHTML = cur.opts.map((g, gi) => {
       const pre = g.size ? Math.max(0, g.choices.findIndex(c => c.label === size)) : 0;
-      return `<fieldset class="opt-group${g.size ? ' is-size' : ''}"><legend>${esc(g.name)} <small class="${g.required ? '' : 'opt'}">${g.required ? 'Required' : 'Optional'}</small></legend><div class="opt-list">${
-      g.choices.map((c, ci) => `<label class="opt"><input type="${g.required ? 'radio' : 'checkbox'}" name="g${gi}" data-group="${esc(g.name)}" data-label="${esc(c.label)}" data-price="${c.price}"${g.size ? ' data-size="1"' : ''} ${g.required && ci === pre ? 'checked' : ''}><span>${esc(c.label)}${c.price ? (g.size ? ` <em>${money(c.price)}</em>` : ` <em>+${money(c.price)}</em>`) : ''}</span></label>`).join('')}</div></fieldset>`;
+      return `<fieldset class="opt-group${g.size ? ' is-size' : ''}"><legend>${esc(g.name)} <small class="${g.required ? '' : 'opt'}">${g.required ? 'Required' : 'Optional'}</small>${g.multi ? '<em class="opt-hint">Choose one or more</em>' : ''}</legend><div class="opt-list">${
+      g.choices.map((c, ci) => `<label class="opt"><input type="${g.required && !g.multi ? 'radio' : 'checkbox'}" name="g${gi}" data-group="${esc(g.name)}" data-req="${g.required ? 1 : 0}" data-label="${esc(c.label)}" data-price="${c.price}"${g.size ? ' data-size="1"' : ''} ${g.required && ci === pre ? 'checked' : ''}><span>${esc(c.label)}${c.price ? (g.size ? ` <em>${money(c.price)}</em>` : ` <em>+${money(c.price)}</em>`) : ''}</span></label>`).join('')}</div></fieldset>`;
     }).join('');
     imTotal(); openModal(im);
   };
-  im?.addEventListener('change', imTotal);
+  im?.addEventListener('change', e => { e.target.closest('.opt-group')?.classList.remove('need'); imTotal(); });
   im?.addEventListener('click', e => {
     const q = e.target.closest('[data-qty]'); if (q) { qty = Math.max(1, Math.min(50, qty + +q.dataset.qty)); $('[data-im-qty]').textContent = qty; imTotal(); }
     if (e.target.closest('[data-im-add]')) {
+      // A required group where several can be picked still needs at least one.
+      const missing = $$('.opt-group', $('[data-im-opts]')).find(fs => fs.querySelector('[data-req="1"]') && !fs.querySelector('input:checked'));
+      if (missing) { missing.classList.add('need'); missing.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast('Please choose ' + (missing.querySelector('legend')?.firstChild?.textContent || 'an option').trim().toLowerCase()); return; }
       const opts = $$('input:checked', $('[data-im-opts]')).map(i => ({ group: i.dataset.group, label: i.dataset.label, price: +i.dataset.price || 0, size: !!i.dataset.size }));
       addToCart({ id: cur.id, qty, opts, note: $('[data-im-note]').value.trim().slice(0, 200) });
       closeModal(im);

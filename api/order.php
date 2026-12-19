@@ -42,7 +42,7 @@ foreach (array_slice($cart, 0, 60) as $c) {
         $valid = [];
         foreach ($hit as $o) foreach ($g['choices'] as $ch) if ($ch['label'] === ($o['label'] ?? null)) $valid[] = $ch;
         if ($g['required'] && !$valid) json_out(['ok' => false, 'error' => "Please choose a {$g['name']} for {$item['name']}."]);
-        if ($g['required']) $valid = array_slice($valid, 0, 1);
+        if ($g['required'] && empty($g['multi'])) $valid = array_slice($valid, 0, 1);
         foreach ($valid as $v) { if ($g['size']) $unit = $v['price']; else $unit += $v['price']; $picked[] = $g['name'] . ': ' . $v['label']; }
     }
     $note = mb_substr(trim((string)($c['note'] ?? '')), 0, 200);

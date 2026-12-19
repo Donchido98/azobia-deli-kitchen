@@ -18,7 +18,7 @@ $fields = [
     'description' => ['Description', 'textarea', 'rows' => 3],
     'image' => ['Photo', 'image', 'help' => 'Tip: a square or 4:3 photo, shot from above or at 45°, in daylight, looks best.'],
     'options' => ['Choices & extras', 'textarea', 'rows' => 4, 'placeholder' => "Protein*: Chicken, Beef, Goat meat +3\nSwallow*: Pounded yam, Eba, Fufu\nExtras: Dodo +3, Moi moi +4",
-                  'help' => 'One group per line: "Group: choice, choice +price". Add * after the group name to make it required (customer must pick one). Groups without * let customers tick any.'],
+                  'help' => 'One group per line: "Group: choice, choice +price". Add * after the group name to make it required (customer picks one). Add *+ to make it required but let customers pick more than one, e.g. "Protein*+: Chicken, Beef, Goat meat +3". Groups without * let customers tick any.'],
     'tags' => ['Badge', 'text', 'placeholder' => 'e.g. Bestseller, Spicy, New'],
     'spice' => ['Spice level', 'select', 'options' => [0 => 'Not spicy', 1 => 'Mild 🌶', 2 => 'Medium 🌶🌶', 3 => 'Hot 🌶🌶🌶']],
     'sort' => ['Order in menu', 'number'],

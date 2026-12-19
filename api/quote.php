@@ -50,7 +50,7 @@ foreach (array_slice($cart, 0, 60) as $c) {
             foreach ($g['choices'] as $ch) if ($ch['label'] === ($o['label'] ?? null)) { $labels[] = $ch['label']; if ($g['size']) $unit = $ch['price']; else $unit += $ch['price']; }
         }
         if ($g['required'] && !$labels && $g['size']) { $labels = [$g['choices'][0]['label']]; $unit = $g['choices'][0]['price']; }
-        if ($g['required']) $labels = array_slice($labels, 0, 1);
+        if ($g['required'] && empty($g['multi'])) $labels = array_slice($labels, 0, 1);
         if ($labels) $picked[] = $g['name'] . ': ' . implode(', ', $labels);
     }
     $note = mb_substr(trim((string)($c['note'] ?? '')), 0, 200);

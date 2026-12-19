@@ -3,7 +3,7 @@
  * Automatic database upgrades for sites that are already installed.
  * Runs once per version, on the first page load after new files are uploaded. Safe to re-run.
  */
-const WDK_DB_VERSION = 5;
+const WDK_DB_VERSION = 6;
 
 function run_migrations(): void
 {
@@ -69,6 +69,14 @@ function run_migrations(): void
         foreach (['notice_time', 'pickup_days', 'shipping_cost'] as $k) if (!isset($s[$k])) save_setting($k, '');
         $v2Steps = "Pick your favourites|Browse the menu and add dishes to your basket. Choose your protein and swallow.\nRequest a quote|Send your list to us on WhatsApp in one tap. Tell us if it's for delivery or pickup.\nConfirm and pay your way|We reply with your price. Pay by transfer, on delivery, or when you pick up.";
         if (str_replace("\r", '', $s['order_steps'] ?? '') === $v2Steps) save_setting('order_steps', $d['order_steps']);
+    }
+
+    if ($current < 6) {
+        // v6 (owner, Dec 19 2026): customers may pick more than one protein.
+        foreach (rows("SELECT id, options FROM menu_items WHERE options LIKE '%rotein%'") as $m) {
+            $new = preg_replace('/^(\s*protein)\s*\*\s*:/mi', '$1*+:', (string)$m['options']);
+            if ($new !== $m['options']) update('menu_items', ['options' => $new], 'id = :id', ['id' => $m['id']]);
+        }
     }
 
     save_setting('db_version', (string)WDK_DB_VERSION);

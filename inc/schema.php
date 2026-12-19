@@ -100,7 +100,7 @@ function default_settings(): array
         'show_prices'      => '1',
         'allergy_notice'   => 'Our food may contain or come into contact with peanuts, tree nuts, sesame, soy, eggs, wheat, dairy, fish or shellfish. Please tell us about any allergies or dietary needs before you order.',
         'quote_intro'      => "Add the dishes you'd like, then send us your list. We'll reply on WhatsApp with a price and confirm your order.",
-        'db_version'       => '5',
+        'db_version'       => '6',
         'youtube'          => '',
         'ordering_open'    => '1',
         'closed_message'   => 'We are not taking online orders right now. Please call or WhatsApp us.',
@@ -174,7 +174,7 @@ function seed_content(): void
     $catIds = [];
     foreach ($cats as $i => [$n, $d]) $catIds[$n] = insert('categories', ['name' => $n, 'slug' => slugify($n), 'description' => $d, 'sort' => $i, 'active' => 1]);
 
-    $protein = "Protein*: Chicken, Beef, Turkey +3, Goat meat +3, Fish +4";
+    $protein = "Protein*+: Chicken, Beef, Turkey +3, Goat meat +3, Fish +4";
     $swallow = "Swallow*: Pounded yam, Eba (garri), Fufu, Amala +1, Semo";
     $items = [
         ['Rice Dishes', 'Party Jollof Rice', 'Smoky, slow-cooked jollof with sweet fried plantain. The one everyone comes back for.', 16.00, 'assets/img/dishes/jollof.jpg', $protein . "\nExtra: Dodo +3, Moi moi +4, Coleslaw +2", 'Bestseller', 2, 1],
@@ -184,7 +184,7 @@ function seed_content(): void
         ['Soups & Swallow', 'Ogbono Soup', 'Draw soup made with ground wild mango seeds, palm oil and assorted meat.', 20.00, 'assets/img/dishes/vegetable-soup.jpg', $swallow, '', 2, 0],
         ['Soups & Swallow', 'Banga Soup', 'Delta-style palm fruit soup with fresh catfish and aromatic spices.', 22.00, 'assets/img/dishes/pepper-soup.jpg', $swallow, '', 2, 0],
         ['Soups & Swallow', 'Bitterleaf Soup (Ofe Onugbu)', 'Classic Igbo soup with washed bitterleaf, cocoyam and assorted meat.', 22.00, 'assets/img/dishes/vegetable-soup.jpg', $swallow, '', 2, 0],
-        ['Soups & Swallow', 'Goat Meat Pepper Soup', 'Light, fiery broth with goat meat and native pepper-soup spices.', 18.00, 'assets/img/dishes/pepper-soup.jpg', "Protein*: Goat meat, Catfish +2, Assorted +1", 'Spicy', 3, 1],
+        ['Soups & Swallow', 'Goat Meat Pepper Soup', 'Light, fiery broth with goat meat and native pepper-soup spices.', 18.00, 'assets/img/dishes/pepper-soup.jpg', "Protein*+: Goat meat, Catfish +2, Assorted +1", 'Spicy', 3, 1],
         ['Soups & Swallow', 'Pounded Yam (extra)', 'Smooth, stretchy pounded yam. Add an extra wrap to any soup.', 5.00, 'assets/img/dishes/pounded-yam.jpg', '', '', 0, 0],
         ['Grills & Peppered', 'Grilled Fish & Meat Platter', 'Whole grilled tilapia, suya-spiced beef skewers, fried plantain and fresh salad.', 28.00, 'assets/img/dishes/grilled-fish.jpg', "Size*: Regular, Large +10", 'Sharing', 2, 1],
         ['Grills & Peppered', 'Peppered Meat of Choice', 'Fried then tossed in our hot pepper and onion sauce.', 15.00, 'assets/img/dishes/pepper-soup.jpg', "Meat*: Beef, Gizzard, Goat meat +3, Turkey +3, Snail +6", 'Spicy', 3, 0],

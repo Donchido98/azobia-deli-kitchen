@@ -87,7 +87,7 @@ function item_groups(array $item): array
 {
     $groups = [];
     $sizes = parse_sizes($item['sizes'] ?? '');
-    if ($sizes) $groups[] = ['name' => 'Size', 'required' => true, 'size' => true, 'choices' => $sizes];
+    if ($sizes) $groups[] = ['name' => 'Size', 'required' => true, 'multi' => false, 'size' => true, 'choices' => $sizes];
     foreach (parse_options($item['options'] ?? '') as $g) $groups[] = $g + ['size' => false];
     return $groups;
 }
@@ -203,8 +203,11 @@ function parse_options(?string $text): array
         if (!str_contains($line, ':')) continue;
         [$name, $list] = array_map('trim', explode(':', $line, 2));
         if ($name === '' || $list === '') continue;
-        $required = str_ends_with($name, '*');
-        $name = rtrim($name, '* ');
+        $tail = strspn(strrev($name), '*+ ');
+        $flags = substr($name, strlen($name) - $tail);
+        $required = str_contains($flags, '*');
+        $multi = str_contains($flags, '+');
+        $name = rtrim($name, '*+ ');
         $choices = [];
         foreach (explode(',', $list) as $c) {
             $c = trim($c);
@@ -213,7 +216,7 @@ function parse_options(?string $text): array
             if (preg_match('/^(.*?)\s*\+\s*\$?([0-9]+(?:\.[0-9]+)?)$/', $c, $m)) { $c = trim($m[1]); $price = (float)$m[2]; }
             $choices[] = ['label' => $c, 'price' => $price];
         }
-        if ($choices) $groups[] = ['name' => $name, 'required' => $required, 'choices' => $choices];
+        if ($choices) $groups[] = ['name' => $name, 'required' => $required, 'multi' => $multi, 'choices' => $choices];
     }
     return $groups;
 }
